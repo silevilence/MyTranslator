@@ -105,4 +105,7 @@
   <data name="RunReasoning" xml:space="preserve"><value>本次思考等级：{0}</value></data>
   <data name="IndexThinkingDisabled" xml:space="preserve"><value>Index 翻译固定关闭思考。</value></data>
   <data name="SpecializedHelp" xml:space="preserve"><value>此格式逐分段请求，批大小设置不适用。超出请求预算的分段会明确失败；审核需另选通用模型。</value></data>
+  <data name="Pair" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Auto" xml:space="preserve"><value>自动识别 → {1}，本次不注入术语。</value></data>
+  <data name="Unset" xml:space="preserve"><value>请先设置任务语言。</value></data>
 </root>

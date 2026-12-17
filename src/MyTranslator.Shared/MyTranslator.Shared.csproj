@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../MyTranslator.Api/Translation/Bcp47LanguageTag.cs" Link="Models/Bcp47LanguageTag.cs" />
     <InternalsVisibleTo Include="MyTranslator.Shared.Tests" />
   </ItemGroup>
 
@@ -88,4 +89,7 @@
     <EmbeddedResource Update="Resources\TaskReferencePanel.resx"><LogicalName>MyTranslator.Shared.Components.TaskReferencePanel.resources</LogicalName></EmbeddedResource>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\TaskLanguageDialog.resx"><LogicalName>MyTranslator.Shared.Components.TaskLanguageDialog.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
 </Project>

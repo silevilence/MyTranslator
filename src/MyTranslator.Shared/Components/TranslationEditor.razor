@@ -14,7 +14,7 @@
 <div id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     <div class="mt-editor-toolbar">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
-            <MudButton OnClick="() => RunAsync(() => BatchAsync(true))" Disabled="Locked || _selected.Count == 0"
+            <MudButton OnClick="() => RunAsync(() => BatchAsync(true))" Disabled="Locked || !Language.CanConfirm || _selected.Count == 0"
                        Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.DoneAll">@L["BatchConfirm", _selected.Count]</MudButton>
             <MudButton OnClick="() => RunAsync(() => BatchAsync(false))" Disabled="Locked || _selected.Count == 0"
                        Variant="Variant.Outlined">@L["BatchUnconfirm"]</MudButton>
@@ -55,7 +55,7 @@
                 </ListContent>
                 <DetailContent>
                     <MudPaper Outlined="true" Elevation="0" Class="pa-3">
-                        <SegmentEditorPanel @ref="_panel" Draft="_draft" Disabled="Locked" OnChange="DraftChangedAsync"
+                        <SegmentEditorPanel @ref="_panel" CanConfirm="Language.CanConfirm" Draft="_draft" Disabled="Locked" OnChange="DraftChangedAsync"
                             SourceFileType="@FileFormatPresentation.ForSegment(FileType, SourceFiles, _draft?.Original)"
                             CanPrevious="@(_items.FindIndex(row => row.Id == _draft?.Original.Id) > 0)"
                             CanNext="@(_nextCursor is not null || _items.FindIndex(row => row.Id == _draft?.Original.Id) < _items.Count - 1)"
@@ -280,6 +280,9 @@
         // 普通编辑使旧确认失效，必须重新明确确认；不把编辑动作当作人工验收。
         status ??= target is null ? "pending" : IsDirty ? "translated" : _draft.Original.ConfirmationStatus ?? "translated";
         if (clear) status = "pending";
+        if ((status == "confirmed" || _draft.Original.ConfirmationStatus == "confirmed" && target != _draft.Original.TargetText)
+            && !Language.CanConfirm)
+            throw new ApiErrorException(422, "tm_language_pair_required", null, null, string.Empty);
         if (target is null && _draft.Original.TargetText is not null && !clear && !await ConfirmAsync(L["ClearPrompt"]))
             throw new OperationCanceledException();
         var saved = await Editing.SaveAsync(TaskId, _draft.Original.Id,
@@ -294,7 +297,7 @@
 
     private async Task BatchAsync(bool confirmed)
     {
-        if (Busy || _stale) return;
+        if (Busy || _stale || confirmed && !Language.CanConfirm) return;
         await SaveCoreAsync();
         var rows = _items.Where(row => _selected.Contains(row.Id)).ToArray();
         if (rows.Length is < 1 or > 200) { _error = Errors.ForError(400, "invalid_segment_batch"); return; }

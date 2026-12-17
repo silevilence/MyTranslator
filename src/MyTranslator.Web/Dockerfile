@@ -8,6 +8,7 @@ RUN dotnet restore src/MyTranslator.Web/MyTranslator.Web.csproj
 
 COPY src/MyTranslator.Web/ src/MyTranslator.Web/
 COPY src/MyTranslator.Shared/ src/MyTranslator.Shared/
+COPY src/MyTranslator.Api/Translation/Bcp47LanguageTag.cs src/MyTranslator.Api/Translation/
 # Keep Release trimming and precompression, using the bundled WASM runtime.
 # Native relinking/AOT is not needed, so no wasm-tools workload is required.
 RUN dotnet publish src/MyTranslator.Web/MyTranslator.Web.csproj \

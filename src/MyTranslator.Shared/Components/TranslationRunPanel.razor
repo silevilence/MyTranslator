@@ -16,22 +16,7 @@
 
     <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
         <div class="mt-run-form">
-            <MudTextField T="string"
-                          Label="@Localizer["TargetLanguageLabel"]"
-                          HelperText="@Localizer["TargetLanguageHelper"]"
-                          Variant="Variant.Outlined"
-                          Class="mt-run-field"
-                          @bind-Value="_targetLanguage"
-                          Disabled="CreateDisabled"
-                          Error="_targetError is not null"
-                          ErrorText="_targetError" />
-            <MudTextField T="string"
-                          Label="@Localizer["SourceLanguageLabel"]"
-                          HelperText="@Localizer["SourceLanguageHelper"]"
-                          Variant="Variant.Outlined"
-                          Class="mt-run-field"
-                          @bind-Value="_sourceLanguage"
-                          Disabled="CreateDisabled" />
+            <MudText Typo="Typo.body2">@Localizer[Language.CanRun ? Language.CanConfirm ? "Pair" : "Auto" : "Unset", Language.SourceLanguage ?? "", Language.TargetLanguage ?? ""]</MudText>
             <ProviderModelPicker @ref="_picker"
                                  TaskId="TaskId"
                                  Disabled="CreateDisabled"
@@ -53,7 +38,7 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.AutoAwesome"
                        Class="mt-run-start"
-                       Disabled="CreateDisabled || string.IsNullOrWhiteSpace(_targetLanguage)"
+                       Disabled="CreateDisabled || !Language.CanRun"
                        OnClick="CreateRunAsync">
                 @CreateSpinner
                 @Localizer["StartTranslation"]
@@ -216,9 +201,8 @@
 
     private bool IsIndex => _picker?.EffectiveModel?.TranslationMessageFormat == TranslationMessageFormats.IndexTranslate;
     private string _reasoningEffort = "default";
-    private string _targetLanguage = "zh-CN";
-    private string _sourceLanguage = string.Empty;
-    private string? _targetError;
+    /// <summary>任务中当前生效的语言对。</summary>
+    [Parameter] public LanguagePair Language { get; set; } = new(null, null);
     private bool _creating;
     private string? _createConfigError;
     private ProviderModelPicker? _picker;
@@ -423,14 +407,7 @@
             return;
         }
 
-        var target = _targetLanguage.Trim();
-        if (target.Length == 0)
-        {
-            _targetError = Localizer["TargetLanguageRequired"];
-            return;
-        }
-
-        _targetError = null;
+        if (!Language.CanRun) return;
         _creating = true;
         PollError = null;
         _createConfigError = null;
@@ -439,8 +416,8 @@
             var poll = await Runs.CreateRunAsync(
                 TaskId,
                 ExtractionRevision,
-                string.IsNullOrWhiteSpace(_sourceLanguage) ? null : _sourceLanguage.Trim(),
-                target,
+                Language.SourceLanguage,
+                Language.TargetLanguage!,
                 _picker?.SelectedProviderId,
                 _picker?.SelectedModelId,
                 reasoningEffort: _reasoningEffort == "default" ? null : _reasoningEffort);

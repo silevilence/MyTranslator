@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Scope" xml:space="preserve"><value>仅对当前任务生效，翻译、审核、确认、术语及历史对比共用。支持按名称搜索或直接输入语言代码。</value></data>
+  <data name="Source" xml:space="preserve"><value>源语言</value></data>
+  <data name="Target" xml:space="preserve"><value>目标语言</value></data>
+  <data name="Equal" xml:space="preserve"><value>源语言和目标语言不能相同。</value></data>
+  <data name="Invalid" xml:space="preserve"><value>请填写目标语言，并检查语言代码，如 en、zh-CN。</value></data>
+  <data name="Valid" xml:space="preserve"><value>应用后使用以上语言。</value></data>
+  <data name="Automatic" xml:space="preserve"><value>自动识别时不注入术语，确认前需指定源语言。</value></data>
+  <data name="Auto" xml:space="preserve"><value>自动识别</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Apply" xml:space="preserve"><value>应用</value></data>
+  <data name="en" xml:space="preserve"><value>英语</value></data>
+  <data name="zh-CN" xml:space="preserve"><value>简体中文</value></data>
+  <data name="zh-TW" xml:space="preserve"><value>繁体中文</value></data>
+  <data name="ja" xml:space="preserve"><value>日语</value></data>
+  <data name="ko" xml:space="preserve"><value>韩语</value></data>
+  <data name="de" xml:space="preserve"><value>德语</value></data>
+  <data name="fr" xml:space="preserve"><value>法语</value></data>
+  <data name="es" xml:space="preserve"><value>西班牙语</value></data>
+  <data name="pt-BR" xml:space="preserve"><value>葡萄牙语</value></data>
+  <data name="ru" xml:space="preserve"><value>俄语</value></data>
+  <data name="it" xml:space="preserve"><value>意大利语</value></data>
+  <data name="ar" xml:space="preserve"><value>阿拉伯语</value></data>
+  <data name="nl" xml:space="preserve"><value>荷兰语</value></data>
+  <data name="th" xml:space="preserve"><value>泰语</value></data>
+  <data name="vi" xml:space="preserve"><value>越南语</value></data>
+</root>

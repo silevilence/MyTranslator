@@ -11,7 +11,7 @@
         <div class="mt-seg-navigation">
             <MudButton OnClick="OnPrevious" Disabled="Disabled || !CanPrevious" Size="Size.Small" StartIcon="@Icons.Material.Filled.ChevronLeft">@L["Previous"]</MudButton>
             <MudButton OnClick="OnNext" Disabled="Disabled || !CanNext" Size="Size.Small" EndIcon="@Icons.Material.Filled.ChevronRight">@L["Next"]</MudButton>
-            <MudButton OnClick="OnConfirmNext" Disabled="Disabled || Draft.TargetText is null" Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.DoneAll">@L["ConfirmNext"]</MudButton>
+            <MudButton OnClick="OnConfirmNext" Disabled="Disabled || !CanConfirm || Draft.TargetText is null" Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.DoneAll">@L["ConfirmNext"]</MudButton>
             <MudText Typo="Typo.caption">@L["AutoSaveHint"]</MudText>
         </div>
         <div class="mt-seg-head">
@@ -71,10 +71,11 @@
                 }
             </div>
         </div>
+        @if (!CanConfirm) { <MudText Typo="Typo.caption" Color="Color.Info">@L["ChooseLanguage"]</MudText> }
         <MudStack Row="true" Spacing="2" Class="mt-seg-actions">
             <MudButton OnClick="OnSave" Disabled="Disabled" Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Save">@L["Save"]</MudButton>
-            <MudButton OnClick="OnConfirm" Disabled="Disabled || Draft.TargetText is null" Variant="Variant.Filled" Color="Color.Success"
+            <MudButton OnClick="OnConfirm" Disabled="Disabled || !CanConfirm || Draft.TargetText is null" Variant="Variant.Filled" Color="Color.Success"
                        StartIcon="@Icons.Material.Filled.Check">@L["Confirm"]</MudButton>
             <MudButton OnClick="OnUnconfirm" Disabled="@(Disabled || Draft.Original.ConfirmationStatus != "confirmed")"
                        Variant="Variant.Outlined">@L["Unconfirm"]</MudButton>
@@ -87,6 +88,8 @@
 </div>
 
 @code {
+    /// <summary>任务已应用明确且有效的语言对。</summary>
+    [Parameter] public bool CanConfirm { get; set; }
     private ElementReference _panel;
     private readonly string _subtitleHintId = "subtitle-hint-" + Guid.NewGuid().ToString("N");
     /// <summary>当前分段所属文件的持久化格式，用于字幕编辑提示。</summary>

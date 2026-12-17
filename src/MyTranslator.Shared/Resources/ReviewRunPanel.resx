@@ -108,4 +108,7 @@
   <data name="ReasoningHelp" xml:space="preserve"><value>在开始前选择；等级越高通常等待越久。具体支持的档位取决于模型。</value></data>
   <data name="ReasoningUnavailable" xml:space="preserve"><value>当前模型未标注支持思考。可在设置中核对模型能力，或使用模型默认值。</value></data>
   <data name="RunReasoning" xml:space="preserve"><value>本次思考等级：{0}</value></data>
+  <data name="Pair" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Auto" xml:space="preserve"><value>自动识别 → {1}，本次不注入术语。</value></data>
+  <data name="Unset" xml:space="preserve"><value>请先设置任务语言。</value></data>
 </root>

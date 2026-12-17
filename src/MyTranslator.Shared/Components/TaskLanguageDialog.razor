@@ -1,0 +1,71 @@
+@namespace MyTranslator.Shared.Components
+@inject IStringLocalizer<TaskLanguageDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h2">@FileName</MudText>
+        <MudText Typo="Typo.body2">@L["Scope"]</MudText>
+        <MudStack Row="true" Class="mt-4">
+            @foreach (var source in new[] { true, false })
+            {
+                <MudAutocomplete @key="source" T="string" Label="@L[source ? "Source" : "Target"]"
+                    Text="@(source ? _source : _target)" TextChanged="text => Change(source, text)"
+                    SearchFunc="@((text, _) => Search(source, text))" MaxItems="null" MaxHeight="168"
+                    Variant="Variant.Outlined" Immediate="true" CoerceText="false" DebounceInterval="0"
+                    AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomLeft" OpenOnFocus="false"
+                    OpenChanged="OnMenuChanged">
+                    <ItemTemplate Context="tag">@Label(tag)</ItemTemplate>
+                </MudAutocomplete>
+            }
+        </MudStack>
+        <div class="language-hint" role="status">
+            <MudText Color="@(Pair.CanRun ? Color.Info : Color.Error)" Typo="Typo.body2">
+                @L[Pair.HasSameLanguages ? "Equal" : !Pair.CanRun ? "Invalid" : Pair.CanConfirm ? "Valid" : "Automatic"]
+            </MudText>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Dialog.Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="!Pair.CanRun" OnClick="Apply">@L["Apply"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    /// <summary>当前文件名。</summary>
+    [Parameter] public string FileName { get; set; } = "";
+    /// <summary>应用前的任务语言。</summary>
+    [Parameter] public LanguagePair Current { get; set; } = new(null, null);
+    private string? _source;
+    private string? _target;
+    private Task OnMenuChanged(bool open) =>
+        Dialog.SetOptionsAsync(Dialog.Options with { CloseOnEscapeKey = !open });
+    private static readonly string[] Tags = ["en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it", "ar", "nl", "th", "vi"];
+    private LanguagePair Pair => LanguagePair.Normalize(_source == L["Auto"].Value ? null : _source, _target);
+
+    protected override void OnInitialized()
+    {
+        _source = Current.SourceLanguage ?? L["Auto"].Value;
+        _target = Current.TargetLanguage;
+    }
+
+    private void Change(bool source, string? text)
+    {
+        if (source) _source = text;
+        else _target = text;
+    }
+
+    private string Label(string tag) => Tags.Contains(tag) ? $"{L[tag]} · {tag}" : tag;
+    private Task<IEnumerable<string>> Search(bool source, string? text)
+    {
+        var tags = source ? Tags.Prepend(L["Auto"].Value) : Tags;
+        if (!string.IsNullOrWhiteSpace(text) && !tags.Contains(text))
+            tags = tags.Where(tag => Label(tag).Contains(text, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult(tags);
+    }
+
+    private void Apply()
+    {
+        if (Pair.CanRun) Dialog.Close(DialogResult.Ok(Pair));
+    }
+}

@@ -1,3 +1,5 @@
+using MyTranslator.Api.Translation;
+
 namespace MyTranslator.Shared.Models;
 
 /// <summary>
@@ -7,6 +9,10 @@ namespace MyTranslator.Shared.Models;
 /// </summary>
 public sealed record LanguagePair(string? SourceLanguage, string? TargetLanguage)
 {
+    public bool CanRun => TargetLanguage is not null && Bcp47LanguageTag.TryNormalize(TargetLanguage, out _) &&
+        (SourceLanguage is null || Bcp47LanguageTag.TryNormalize(SourceLanguage, out _)) && !HasSameLanguages;
+    public bool CanConfirm => CanRun && SourceLanguage is not null;
+
     /// <summary>两个标签均已提供（非空）时，对比/确认才可执行。</summary>
     public bool IsComplete =>
         !string.IsNullOrWhiteSpace(SourceLanguage) && !string.IsNullOrWhiteSpace(TargetLanguage);

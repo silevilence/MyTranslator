@@ -156,4 +156,7 @@
   <data name="ExportSubtitleHint" xml:space="preserve"><value>保留原格式、编码和时间轴，仅替换字幕正文。</value></data>
   <data name="ExportReady" xml:space="preserve"><value>译文已齐备，可按原格式下载。</value></data>
   <data name="JumpToEditor" xml:space="preserve"><value>编辑分段</value></data>
+  <data name="Language" xml:space="preserve"><value>任务语言</value></data>
+  <data name="Auto" xml:space="preserve"><value>自动识别</value></data>
+  <data name="Unset" xml:space="preserve"><value>待设置</value></data>
 </root>

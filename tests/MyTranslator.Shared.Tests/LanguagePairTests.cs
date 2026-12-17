@@ -9,6 +9,19 @@ namespace MyTranslator.Shared.Tests;
 public class LanguagePairTests
 {
     [Theory]
+    [InlineData(" en ", "zh-cn", true, true)]
+    [InlineData("", "pt-BR", true, false)]
+    [InlineData("zh-cn", "zh-CN", false, false)]
+    [InlineData("en", "", false, false)]
+    [InlineData("bad_code", "zh", false, false)]
+    public void 只有生效的明确语言对可确认(string source, string target, bool run, bool confirm)
+    {
+        var pair = LanguagePair.Normalize(source, target);
+        Assert.Equal(run, pair.CanRun);
+        Assert.Equal(confirm, pair.CanConfirm);
+    }
+
+    [Theory]
     [InlineData("en", "zh-CN", true)]
     [InlineData(" en ", "zh-CN", true)]
     [InlineData("", "zh-CN", false)]
