@@ -14,11 +14,13 @@
 <div id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     <div class="mt-editor-toolbar">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
-            <MudButton OnClick="() => RunAsync(() => BatchAsync(true))" Disabled="Locked || !Language.CanConfirm || _selected.Count == 0"
+            <MudButton OnClick="() => RunAsync(() => BatchAsync(true))" Disabled="Locked || !Language.CanConfirm || _selected.Count == 0 || MissingCount > 0"
                        Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.DoneAll">@L["BatchConfirm", _selected.Count]</MudButton>
             <MudButton OnClick="() => RunAsync(() => BatchAsync(false))" Disabled="Locked || _selected.Count == 0"
                        Variant="Variant.Outlined">@L["BatchUnconfirm"]</MudButton>
-            <MudButton OnClick="SelectLoaded" Disabled="Locked" Variant="Variant.Text">@L["SelectLoaded"]</MudButton>
+            <MudButton OnClick="SelectLoaded" Disabled="Locked" Variant="Variant.Text">@L["SelectLoaded", Math.Min(_items.Count, SelectionLimit)]</MudButton>
+            <MudButton OnClick="_selected.Clear" Disabled="Locked || _selected.Count == 0">@L["ClearSelection"]</MudButton>
+            <MudText Typo="Typo.caption" role="status">@L["Selection", _selected.Count, _items.Count, MissingCount, SelectionLimit]</MudText>
         </MudStack>
         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-editor-count" aria-live="polite">@L["Loaded", _items.Count, _total]</MudText>
@@ -280,7 +282,7 @@
         _refocusPanel = true;
     });
 
-    private async Task SaveCoreAsync(string? status = null, bool clear = false)
+    private async Task SaveCoreAsync(string? status = null, bool clear = false, bool batch = false)
     {
         if (_draft is null || Busy || _stale || (!IsDirty && status is null && !clear)) return;
         var target = clear ? null : _draft.TargetText;
@@ -298,14 +300,14 @@
         _draft = new(saved);
         await OnDirtyChanged.InvokeAsync(false);
         await OnSaved.InvokeAsync();
-        Snackbar.Add(L["Saved"], Severity.Success);
+        if (!batch) Snackbar.Add(L["Saved"], Severity.Success);
         await RefreshDiagnosticsAsync();
     }
 
     private async Task BatchAsync(bool confirmed)
     {
-        if (Busy || _stale || confirmed && !Language.CanConfirm) return;
-        await SaveCoreAsync();
+        if (Busy || _stale || confirmed && (!Language.CanConfirm || MissingCount > 0)) return;
+        await SaveCoreAsync(batch: true);
         var rows = _items.Where(row => _selected.Contains(row.Id)).ToArray();
         if (rows.Length is < 1 or > 200) { _error = Errors.ForError(400, "invalid_segment_batch"); return; }
         var saved = await Editing.ConfirmAsync(TaskId, new(ExtractionRevision, confirmed,
@@ -322,12 +324,23 @@
         var index = _items.FindIndex(row => row.Id == segment.Id);
         if (index >= 0) _items[index] = segment;
     }
-    private void Toggle(Guid id) { if (!_selected.Remove(id)) _selected.Add(id); }
+    private const int SelectionLimit = 200;
+    private int MissingCount => _items.Count(row => _selected.Contains(row.Id) &&
+        (row.Id == _draft?.Original.Id ? _draft.TargetText : row.TargetText) is null);
+
+    private void Toggle(Guid id)
+    {
+        if (Locked || _selected.Remove(id)) return;
+        if (_selected.Count < SelectionLimit) _selected.Add(id);
+        else Snackbar.Add(L["Limit", SelectionLimit], Severity.Info);
+    }
+
     private void SelectLoaded()
     {
-        if (_selected.Count == _items.Count) _selected.Clear();
-        else { _selected.Clear(); _selected.UnionWith(_items.Take(200).Select(row => row.Id)); }
+        _selected.Clear();
+        _selected.UnionWith(_items.Take(SelectionLimit).Select(row => row.Id));
     }
+
     private Task DraftChangedAsync() => OnDirtyChanged.InvokeAsync(IsDirty);
     private async Task ClearAsync()
     {

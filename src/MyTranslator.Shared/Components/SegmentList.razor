@@ -13,7 +13,7 @@
             <MudTd Class="mt-seg-col-check">
                 @* 批量选择框不触发行选中（行点击与勾选互不干扰） *@
                 <span @onclick:stopPropagation="true">
-                    <MudCheckBox T="bool" Value="SelectedIds.Contains(context.Id)" Disabled="Disabled"
+                    <MudCheckBox @key="(context.Id, SelectedIds.Count)" T="bool" Value="SelectedIds.Contains(context.Id)" Disabled="Disabled"
                                  ValueChanged="value => OnToggle.InvokeAsync(context.Id)" aria-label="@L["SelectSegment", context.Order]" />
                 </span>
             </MudTd>
