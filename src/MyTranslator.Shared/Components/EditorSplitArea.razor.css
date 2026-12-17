@@ -4,7 +4,7 @@
 .mt-split {
     display: grid;
     height: clamp(480px, 76dvh, 1000px);
-    grid-template-columns: minmax(0, var(--mt-split, 50%)) 10px minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--mt-split, 50%)) 24px minmax(0, 1fr);
 }
 
 .mt-split-pane {

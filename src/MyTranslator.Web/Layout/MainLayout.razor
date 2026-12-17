@@ -11,6 +11,10 @@
                        OnClick="ToggleDrawer" aria-label="@Localizer["Menu"]" />
         <MudText Typo="Typo.h6" Class="ms-2">@Localizer["AppTitle"]</MudText>
         <MudSpacer />
+        @if (!Theme.FollowSystem)
+        {
+            <MudButton OnClick="Theme.RestoreSystemAsync" Color="Color.Inherit">@Localizer["System"]</MudButton>
+        }
         <MudIconButton Icon="@(Theme.IsDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
                        Color="Color.Inherit" OnClick="ToggleThemeAsync"
                        aria-label="@Localizer[Theme.IsDark ? "LightMode" : "DarkMode"]" />

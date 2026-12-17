@@ -49,11 +49,15 @@ public static class MyTranslatorTheme
         return new PaletteLight
         {
             Primary = "#2563EB",
-            Secondary = "#64748B",
-            Info = "#3B82F6",
-            Success = "#22C55E",
-            Warning = "#F59E0B",
+            Secondary = "#475569",
+            Info = "#1D4ED8",
+            Success = "#15803D",
+            Warning = "#92400E",
             Error = "#DC2626",
+            PrimaryContrastText = "#FFFFFF",
+            SuccessContrastText = "#FFFFFF",
+            TextSecondary = "#475569",
+            ActionDisabled = "#475569",
             AppbarBackground = "#2563EB",
             AppbarText = "#FFFFFF",
         };
@@ -69,6 +73,13 @@ public static class MyTranslatorTheme
             Success = "#4ADE80",
             Warning = "#FBBF24",
             Error = "#F87171",
+            PrimaryContrastText = "#0F172A",
+            SecondaryContrastText = "#0F172A",
+            SuccessContrastText = "#0F172A",
+            WarningContrastText = "#0F172A",
+            ErrorContrastText = "#0F172A",
+            InfoContrastText = "#0F172A",
+            ActionDisabled = "#CBD5E1",
             AppbarBackground = "#1E293B",
             AppbarText = "#F8FAFC",
         };

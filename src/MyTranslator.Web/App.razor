@@ -1,9 +1,10 @@
+@implements IDisposable
 @using MyTranslator.Shared.Theme
 @using MyTranslator.Shared.Services
 @inject ThemeService Theme
 @inject IStringLocalizer<App> Localizer
 
-<MudThemeProvider Theme="@_theme" IsDarkMode="@Theme.IsDark" IsDarkModeChanged="OnDarkModeChanged" />
+<MudThemeProvider ObserveSystemDarkModeChange="@Theme.FollowSystem" Theme="@_theme" IsDarkMode="@Theme.IsDark" IsDarkModeChanged="OnDarkModeChanged" />
 <MudDialogProvider />
 <MudSnackbarProvider />
 <MudPopoverProvider />

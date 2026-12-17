@@ -55,6 +55,7 @@ public class ThemeServiceTests
         var service = new ThemeService(js);
 
         await service.InitializeAsync();
+        service.ApplyDark(false);
 
         Assert.True(service.IsDark);
     }

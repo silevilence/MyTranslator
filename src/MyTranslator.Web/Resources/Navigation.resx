@@ -42,4 +42,5 @@
   <data name="Logout" xml:space="preserve">
     <value>退出登录</value>
   </data>
+  <data name="System" xml:space="preserve"><value>跟随系统</value></data>
 </root>

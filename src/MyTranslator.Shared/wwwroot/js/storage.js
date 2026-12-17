@@ -11,7 +11,11 @@ window.mtStorage = {
         window.localStorage.removeItem('mt.token');
     },
     getDarkMode: function () {
-        return window.localStorage.getItem('mt.darkMode') === '1';
+        const mode = window.localStorage.getItem('mt.darkMode');
+        return mode === null ? null : mode === '1';
+    },
+    systemDark: function () {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches;
     },
     setDarkMode: function (dark) {
         window.localStorage.setItem('mt.darkMode', dark ? '1' : '0');

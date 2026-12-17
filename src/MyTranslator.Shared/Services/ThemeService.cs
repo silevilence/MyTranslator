@@ -11,6 +11,7 @@ public class ThemeService
 {
     private readonly IJSRuntime _js;
     private bool _isDark;
+    public bool FollowSystem { get; private set; } = true;
 
     public ThemeService(IJSRuntime js)
     {
@@ -26,7 +27,16 @@ public class ThemeService
     /// <summary>从本地存储恢复用户上次选择（启动时调用一次）。</summary>
     public async Task InitializeAsync()
     {
-        _isDark = await _js.InvokeAsync<bool?>("mtStorage.getDarkMode") ?? false;
+        var saved = await _js.InvokeAsync<bool?>("mtStorage.getDarkMode");
+        FollowSystem = saved is null;
+        _isDark = saved ?? await _js.InvokeAsync<bool>("mtStorage.systemDark");
+    }
+
+    public async Task RestoreSystemAsync()
+    {
+        await _js.InvokeVoidAsync("mtStorage.removeItem", "mt.darkMode");
+        await InitializeAsync();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>切换主题并持久化（仅用户显式操作调用）。</summary>
@@ -44,6 +54,7 @@ public class ThemeService
         }
 
         _isDark = dark;
+        FollowSystem = false;
         await _js.InvokeVoidAsync("mtStorage.setDarkMode", dark);
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -53,6 +64,7 @@ public class ThemeService
     /// </summary>
     public void ApplyDark(bool dark)
     {
+        if (!FollowSystem) return;
         if (_isDark == dark)
         {
             return;
