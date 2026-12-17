@@ -1,8 +1,19 @@
 @namespace MyTranslator.Shared.Components
+@using Microsoft.AspNetCore.Components.Sections
 @inherits RunLifecycleBase<ReviewRun>
 @inject ReviewRunService Runs
 @inject IStringLocalizer<ReviewRunPanel> Localizer
 
+@if (Run is { } snapshot && (HasActiveRun || PollError is not null))
+{
+    <SectionContent SectionName="review-progress">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.caption" role="status">@Localizer["Title"] · @StatusVisual(snapshot).Text @Localizer[PollError is null ? "Current" : "Snapshot"]</MudText>
+            <MudProgressLinear Class="flex-grow-1" Value="@(snapshot.Progress?.Percent ?? 0)" Color="Color.Info" />
+            <MudText Typo="Typo.caption">@($"{snapshot.Progress?.Percent ?? 0:0.#}%")</MudText>
+        </MudStack>
+    </SectionContent>
+}
 <section class="mt-review-run" aria-labelledby="mt-review-run-title">
     <MudText Typo="Typo.h2" id="mt-review-run-title">@Localizer["Title"]</MudText>
     <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["Description"]</MudText>
@@ -15,6 +26,18 @@
     }
 
     <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
+        @if (Progress is { } counts)
+        {
+            <MudText Typo="Typo.body1">@Localizer["Scope", counts.TotalSegments - counts.CompletedSegments, counts.CompletedSegments]</MudText>
+        }
+        @if (_picker?.EffectiveModel is { } model)
+        {
+            <MudText Typo="Typo.body2">@Localizer["Actual", _picker.EffectiveProvider!.Name, model.ModelId, model.TranslationMessageFormat, ReasoningLabel(_reasoningEffort)]</MudText>
+        }
+        @if (Reference is not null)
+        {
+            <MudText Typo="Typo.body2">@Localizer[Reference.BackgroundInformation is null ? "NoContext" : "HasContext"] · @Localizer[Reference.GlossaryId is not null && Language.CanConfirm ? "TermsOn" : "TermsOff"]</MudText>
+        }
         <div class="mt-run-form">
             <MudText Typo="Typo.body2">@Localizer[Language.CanRun ? Language.CanConfirm ? "Pair" : "Auto" : "Unset", Language.SourceLanguage ?? "", Language.TargetLanguage ?? ""]</MudText>
             <ProviderModelPicker @ref="_picker" ForReview="true"
@@ -90,6 +113,10 @@
                 }
             </div>
 
+            @if (run.FinishedAt is { } end)
+            {
+                <MudText Typo="Typo.caption">@Localizer["Duration", (end - run.CreatedAt).TotalSeconds.ToString("0.#")]</MudText>
+            }
             @if (run.Progress is { } progress)
             {
                 <div class="mt-4" aria-live="polite">
@@ -199,6 +226,10 @@
 </section>
 
 @code {
+    /// <summary>本次运行范围的任务计数。</summary>
+    [Parameter] public TaskProgress? Progress { get; set; }
+    /// <summary>已保存的参考资料。</summary>
+    [Parameter] public TaskReference? Reference { get; set; }
     private const int FailurePageSize = 200;
 
     private string _reasoningEffort = "default";

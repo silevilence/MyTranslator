@@ -76,14 +76,14 @@
         <MudBreakpointProvider>
             <EditorSplitArea ListCollapsed="_listCollapsed" Ratio="_splitRatio" DetailCollapsed="_detailCollapsed" OnSplitKeyDown="SplitKeyAsync">
                 <ListContent>
-                    <SegmentList Items="VisibleRows" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="Locked"
+                    <SegmentList Items="VisibleRows" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="NavigationLocked"
                                  OnSelect="SelectAsync" OnToggle="Toggle" OnKeyDown="ListKeyAsync">
                         <Diagnostics Context="segment"><RuleViolationBadge Violations="RulesFor(segment)" /></Diagnostics>
                     </SegmentList>
                     @if (_nextCursor is not null)
                     {
                         <div class="mt-split-load-more">
-                            <MudButton OnClick="() => RunAsync(LoadMoreAsync)" Disabled="Locked" Variant="Variant.Text" FullWidth="true">@L["LoadMore"]</MudButton>
+                            <MudButton OnClick="() => RunAsync(LoadMoreAsync)" Disabled="NavigationLocked" Variant="Variant.Text" FullWidth="true">@L["LoadMore"]</MudButton>
                         </div>
                     }
                 </ListContent>
@@ -91,8 +91,8 @@
                     <MudPaper Outlined="true" Elevation="0" Class="pa-3 mt-detail-card">
                         <SegmentEditorPanel @ref="_panel" CanConfirm="Language.CanConfirm" Draft="_draft" Disabled="Locked" OnChange="DraftChangedAsync"
                             SourceFileType="@FileFormatPresentation.ForSegment(FileType, SourceFiles, _draft?.Original)"
-                            CanPrevious="@(_items.FindIndex(row => row.Id == _draft?.Original.Id) > 0)"
-                            CanNext="@(_nextCursor is not null || _items.FindIndex(row => row.Id == _draft?.Original.Id) < _items.Count - 1)"
+                            CanPrevious="@(!NavigationLocked && _items.FindIndex(row => row.Id == _draft?.Original.Id) > 0)"
+                            CanNext="@(!NavigationLocked && (_nextCursor is not null || _items.FindIndex(row => row.Id == _draft?.Original.Id) < _items.Count - 1))"
                             OnPrevious="() => MoveAsync(-1)" OnNext="() => MoveAsync(1)" OnConfirmNext="ConfirmNextAsync"
                             OnSave="SaveAsync" OnConfirm="ConfirmCurrentAsync"
                             OnUnconfirm="UnconfirmCurrentAsync" OnClear="ClearAsync" OnKeyDown="EditorKeyAsync">
@@ -223,6 +223,7 @@
     private string? _diagnosticsError;
     private Func<Task>? _retry;
     private bool IsDirty => _draft?.IsDirty == true;
+    private bool NavigationLocked => _working || _stale || _conflict is not null || Busy && IsDirty;
     private bool Locked => _working || Busy || _stale || _conflict is not null;
 
     protected override Task OnInitializedAsync()
@@ -396,7 +397,7 @@
 
     private Task SelectAsync(Segment segment) => RunAsync(async () =>
     {
-        if (Busy || _stale) return;
+        if (Busy && IsDirty || _stale || _conflict is not null) return;
         await SaveCoreAsync();
         _visibleSegment = null;
         _draft = new(_items.First(row => row.Id == segment.Id));
@@ -533,7 +534,7 @@
         await MoveCoreAsync(1);
         _refocusPanel = true;
     });
-    private Task MoveAsync(int delta) => Locked ? Task.CompletedTask : RunAsync(async () => { await SaveCoreAsync(); await MoveCoreAsync(delta); });
+    private Task MoveAsync(int delta) => NavigationLocked ? Task.CompletedTask : RunAsync(async () => { await SaveCoreAsync(); await MoveCoreAsync(delta); });
     private async Task MoveCoreAsync(int delta)
     {
         var index = _items.FindIndex(row => row.Id == _draft?.Original.Id) + delta;

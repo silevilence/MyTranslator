@@ -22,8 +22,8 @@
             </MudChip>
         </div>
 
-            <MudButton OnClick="OnPrevious" Disabled="Disabled || !CanPrevious" Size="Size.Small" StartIcon="@Icons.Material.Filled.ChevronLeft">@L["Previous"]</MudButton>
-            <MudButton OnClick="OnNext" Disabled="Disabled || !CanNext" Size="Size.Small" EndIcon="@Icons.Material.Filled.ChevronRight">@L["Next"]</MudButton>
+            <MudButton OnClick="OnPrevious" Disabled="!CanPrevious" Size="Size.Small" StartIcon="@Icons.Material.Filled.ChevronLeft">@L["Previous"]</MudButton>
+            <MudButton OnClick="OnNext" Disabled="!CanNext" Size="Size.Small" EndIcon="@Icons.Material.Filled.ChevronRight">@L["Next"]</MudButton>
         </div>
         @if (Draft.Original.SourceFileName is { } fileName)
         {

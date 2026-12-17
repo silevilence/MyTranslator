@@ -52,6 +52,8 @@
     [Parameter] public EventCallback<bool> OnBlockedChanged { get; set; }
     /// <summary>保存成功后刷新术语诊断。</summary>
     [Parameter] public EventCallback OnSaved { get; set; }
+    /// <summary>向运行面板提供已保存的参考资料。</summary>
+    [Parameter] public EventCallback<TaskReference> OnLoaded { get; set; }
     private TaskReference? _reference;
     private IReadOnlyList<Glossary> _glossaries = [];
     private Guid? _glossaryId;
@@ -85,6 +87,7 @@
             var glossaries = await Terms.GetGlossariesAsync(token);
             if (_disposed || generation != _generation) return;
             _reference = reference;
+            await OnLoaded.InvokeAsync(reference);
             _glossaries = glossaries;
             _glossaryId = reference.GlossaryId;
             _background = reference.BackgroundInformation ?? "";
@@ -122,6 +125,7 @@
             var saved = await Terms.SaveReferenceAsync(TaskId, new(_glossaryId, _background, _reference.Version), token);
             if (_disposed || generation != _generation) return;
             _reference = saved;
+            await OnLoaded.InvokeAsync(saved);
             _background = saved.BackgroundInformation ?? "";
             Snackbar.Add(Localizer["Saved"], Severity.Success);
             await OnSaved.InvokeAsync();

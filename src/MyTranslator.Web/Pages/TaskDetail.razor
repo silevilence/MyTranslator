@@ -50,6 +50,8 @@ else if (_summary is not null)
                 </MudButton>
             }
         </div>
+        <SectionOutlet SectionName="translation-progress" />
+        <SectionOutlet SectionName="review-progress" />
         <section class="tool" hidden="@(_tool is null)">
             <div class="tool-header">
                 <MudText Typo="Typo.h2">@Localizer[_tool ?? "Title"]</MudText>
@@ -126,7 +128,7 @@ else if (_summary is not null)
                 }
             </div>
             <div hidden="@(_tool != "Translate")">
-                    <TranslationRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                    <TranslationRunPanel Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                          TaskId="TaskId"
                                          ExtractionRevision="_summary.ExtractionRevision"
                                          ExternalBusy="_reviewRunActive || _editorDirty || _referenceBlocked"
@@ -135,7 +137,7 @@ else if (_summary is not null)
                                          OnTaskStateChanged="OnRunTaskStateChangedAsync" />
             </div>
             <div hidden="@(_tool != "Review")">
-                    <ReviewRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                    <ReviewRunPanel Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                     TaskId="TaskId"
                                     ExtractionRevision="_summary.ExtractionRevision"
                                     ExternalBusy="_translationRunActive || _editorDirty || _referenceBlocked"
@@ -144,7 +146,7 @@ else if (_summary is not null)
                                     OnRunStateChanged="OnRunReviewStateChangedAsync" />
             </div>
             <div hidden="@(_tool != "Reference")">
-                <TaskReferencePanel @key="TaskId" TaskId="TaskId"
+                <TaskReferencePanel OnLoaded="reference => _reference = reference" @key="TaskId" TaskId="TaskId"
                                     Disabled="_translationRunActive || _reviewRunActive || _editorDirty"
                                     OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
             </div>
@@ -199,6 +201,7 @@ else if (_summary is not null)
     private bool _translationRunActive;
     private bool _reviewRunActive;
     private bool _editorDirty;
+    private TaskReference? _reference;
     private bool _referenceBlocked = true;
     private Task OnReferenceSavedAsync()
     {
@@ -231,6 +234,7 @@ else if (_summary is not null)
         _summary = null;
         _exportError = null;
         _editorDirty = false;
+        _reference = null;
         _referenceBlocked = true;
         _translationRunActive = false;
         _reviewRunActive = false;

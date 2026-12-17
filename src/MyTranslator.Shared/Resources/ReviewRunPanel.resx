@@ -111,4 +111,13 @@
   <data name="Pair" xml:space="preserve"><value>{0} → {1}</value></data>
   <data name="Auto" xml:space="preserve"><value>自动识别 → {1}，本次不注入术语。</value></data>
   <data name="Unset" xml:space="preserve"><value>请先设置任务语言。</value></data>
+  <data name="Current" xml:space="preserve"><value>运行进度</value></data>
+  <data name="Snapshot" xml:space="preserve"><value>轮询中断，显示最后快照</value></data>
+  <data name="Duration" xml:space="preserve"><value>耗时 {0} 秒</value></data>
+  <data name="Scope" xml:space="preserve"><value>审核有译文的全部 {1} 段，跳过未译的 {0} 段。重审将更新审核意见，保留译文和确认状态。</value></data>
+  <data name="Actual" xml:space="preserve"><value>提供商 {0} · 模型 {1} · 消息格式 {2} · 思考等级 {3}</value></data>
+  <data name="NoContext" xml:space="preserve"><value>未设置背景</value></data>
+  <data name="HasContext" xml:space="preserve"><value>使用已保存背景</value></data>
+  <data name="TermsOn" xml:space="preserve"><value>注入命中的术语</value></data>
+  <data name="TermsOff" xml:space="preserve"><value>不注入术语</value></data>
 </root>
