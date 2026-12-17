@@ -28,3 +28,9 @@ GET /api/tm/entries 增加可选 phrase=true。此时 query 对源文及译文�
 ## 术语与重复句
 
 POST /api/tasks/{id}/segments/{segmentId}/references 接受 extractionRevision、version 与可选明确语言对。返回 glossaryId、hits（sourceTerm、targetTerm、count、aligned）、repeats（同原文的 id、version、order、sourceFileName、before、after、targetText、compatible、confirmed）。仅在语言明确时返回术语。POST /api/tasks/{id}/synchronize 接受 extractionRevision、source（含 segmentId、version）和 items（1 到 200 个相同形状）。仅可用已保存非空译文，同原文、同标记表且未确认的目标逐段复核版本和格式，原子保存为 translated，保留历史。跳过的例外不写入。不兼容或重复 ID 返回 400 invalid_segment_batch。
+
+## 资料交换
+
+POST /api/exchange。sourceLanguage、targetLanguage 为明确且不同的语言。glossaryId 为空选择翻译记忆库，否则指定一本术语表。省略 content 导出所选语言对，返回 content 字符串。传入 content 先预览，显式 apply=true 才在事务中重新核对并新增。响应 items 每行 source、target、status（ready 可导入，duplicate、conflict、language、invalid 分别跳过重复、同源异译或属性冲突、语言不符、格式或标记不兼容），created 和 skipped 为新增及跳过数。不覆盖已有条目。格式无效返回 400 invalid_exchange。
+
+UTF-8 TMX 1.4 支持每个 tu 两种 xml:lang 的纯文本 seg，标记表由 prop type="x-mytranslator-markup" 携带，内联元素跳过。术语使用 UTF-8 JSON 数组，字段与创建术语一致，导入目标由请求指定。界面单文件上限 4 MiB。

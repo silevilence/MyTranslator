@@ -1,0 +1,97 @@
+@namespace MyTranslator.Shared.Components
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using System.Text
+@inject IJSRuntime JS
+@inject WorkbenchClient Client
+@inject ApiErrorMessageProvider Errors
+@inject IStringLocalizer<ExchangePanel> L
+@implements IDisposable
+
+<MudExpansionPanels>
+    <MudExpansionPanel Text="@L[GlossaryId is null ? "Tmx" : "Terms"]">
+        @if (!Pair.CanConfirm) { <MudText>@L["Select"]</MudText> }
+        else
+        {
+            <MudText>@L["Range", Pair.SourceLanguage!, Pair.TargetLanguage!]</MudText>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudButton Disabled="_busy" OnClick="() => RunAsync()">@L["Export"]</MudButton>
+                <MudFileUpload T="IBrowserFile" Accept="@(GlossaryId is null ? ".tmx" : ".json")"
+                               FilesChanged="PreviewAsync" Disabled="_busy">
+                    <CustomContent Context="picker">
+                        <MudButton Disabled="_busy" OnClick="picker.OpenFilePickerAsync">@L["Pick"]</MudButton>
+                    </CustomContent>
+                </MudFileUpload>
+                <MudButton Disabled="@(_busy || _content is null || Ready == 0)" Color="Color.Primary" OnClick="() => RunAsync(apply: true)">@L["Apply"]</MudButton>
+            </MudStack>
+            @if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+            @if (_result?.Items is { } rows)
+            {
+                <MudText role="status">@L["Count", Ready, _result.Skipped, _result.Created]</MudText>
+                <MudTable T="Row" Items="rows" Dense="true" Virtualize="true" Height="184px">
+                    <RowTemplate>
+                        <MudTd>@context.Source</MudTd><MudTd>@context.Target</MudTd><MudTd>@L[context.Status]</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        }
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
+@code {
+    /// <summary>限定交换的语言对。</summary>
+    [Parameter, EditorRequired] public required LanguagePair Pair { get; set; }
+    /// <summary>指定术语表，留空则交换翻译记忆库。</summary>
+    [Parameter] public Guid? GlossaryId { get; set; }
+    /// <summary>导入后刷新列表。</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+    private sealed record Row(string Source, string Target, string Status);
+    private sealed record Result(string? Content, List<Row>? Items, int Created, int Skipped);
+    private readonly CancellationTokenSource _lifetime = new();
+    private Result? _result;
+    private int Ready => (_result?.Items?.Count - _result?.Skipped) ?? 0;
+    private string? _content, _error;
+    private bool _busy;
+
+    private Task PreviewAsync(IBrowserFile file) => RunAsync(file);
+
+    private async Task RunAsync(IBrowserFile? file = null, bool apply = false)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        var ct = _lifetime.Token;
+        try
+        {
+            if (file is not null)
+            {
+                _content = null;
+                _result = null;
+                using var stream = file.OpenReadStream(4194304, ct);
+                using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
+                _content = await reader.ReadToEndAsync(ct);
+            }
+            var result = await Client.RequestAsync<Result>("exchange", new
+            {
+                Pair.SourceLanguage, Pair.TargetLanguage, GlossaryId, content = file is not null || apply ? _content : null, apply
+            }, ct);
+            if (ct.IsCancellationRequested) return;
+            if (result.Content is not null)
+            {
+                var tmx = GlossaryId is null;
+                if (!await JS.InvokeAsync<bool>("mtDownload.download", tmx ? "memory.tmx" : "terms.json",
+                    tmx ? "application/xml" : "application/json", Convert.ToBase64String(Encoding.UTF8.GetBytes(result.Content))))
+                    _error = L["Failed"];
+                return;
+            }
+            _result = result;
+            if (apply) { _content = null; await Changed.InvokeAsync(); }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or DecoderFallbackException or JSException) { _error = L["Failed"]; }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException) { _error = Errors.ForException(ex); }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() { _lifetime.Cancel(); _lifetime.Dispose(); }
+}

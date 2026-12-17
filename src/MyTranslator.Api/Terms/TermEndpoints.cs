@@ -101,7 +101,7 @@ public static class TermEndpoints
         return Guid.TryParse(value, out var id) && id != Guid.Empty ? id : throw Invalid("invalid_glossary_id", "Invalid glossary ID.");
     }
 
-    private static CreateTermRequest ParseCreate(JsonElement body)
+    internal static CreateTermRequest ParseCreate(JsonElement body)
     {
         RequireObject(body);
         return new CreateTermRequest(

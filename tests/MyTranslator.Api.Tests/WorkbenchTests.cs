@@ -7,6 +7,36 @@ namespace MyTranslator.Api.Tests;
 public sealed class WorkbenchTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task 资料交换先预览再写入且不覆盖(bool terms)
+    {
+        using var factory = new ApiFactory();
+        using var client = RuleCheckTests.CreateClient(factory);
+        Guid? glossaryId = terms ? MyTranslator.Api.Data.Glossary.DefaultId : null;
+        async Task<JsonElement> Exchange(string? content, bool apply = false)
+        {
+            var response = await client.PostAsJsonAsync("/api/exchange", new { sourceLanguage = "en", targetLanguage = "zh", glossaryId, content, apply });
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+
+        string[] words = ["打开", "打开", "开启"];
+        var data = terms ? JsonSerializer.Serialize(words.Select(targetTerm => new
+            { sourceTerm = "Open", targetTerm, sourceLanguage = "en", targetLanguage = "zh" }))
+            : "<tmx><body>" + string.Concat(words.Select(x => $"<tu><tuv xml:lang='en'><seg>Open</seg></tuv><tuv xml:lang='zh'><seg>{x}</seg></tuv></tu>")) + "</body></tmx>";
+        var preview = await Exchange(data);
+        Assert.Equal(0, preview.GetProperty("created").GetInt32());
+        Assert.Equal(["ready", "duplicate", "conflict"], preview.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("status").GetString()));
+        Assert.Equal(1, (await Exchange(data, true)).GetProperty("created").GetInt32());
+        var exported = (await Exchange(null)).GetProperty("content").GetString();
+        var roundTrip = await Exchange(exported, true);
+        Assert.Equal("打开", roundTrip.GetProperty("items")[0].GetProperty("target").GetString());
+        Assert.Equal(1, roundTrip.GetProperty("skipped").GetInt32());
+        Assert.Equal(0, roundTrip.GetProperty("created").GetInt32());
+    }
+
+    [Theory]
     [InlineData("Pay $50", "支付 5 美元", true)]
     [InlineData("Pay $50", "支付 50 欧元", true)]
     [InlineData("Pay $1,250.00", "支付 １２５０ 美元", false)]

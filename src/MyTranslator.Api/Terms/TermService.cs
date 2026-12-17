@@ -106,23 +106,7 @@ public sealed class TermService(AppDbContext database)
                 cancellationToken, glossaryId);
         }
 
-        var now = DateTimeOffset.UtcNow;
-        var term = new Term
-        {
-            Id = Guid.NewGuid(),
-            GlossaryId = glossaryId,
-            SourceTerm = request.SourceTerm,
-            SourceTermKey = TermText.SourceKey(request.SourceTerm),
-            TargetTerm = request.TargetTerm,
-            SourceLanguage = request.SourceLanguage,
-            TargetLanguage = request.TargetLanguage,
-            Notes = request.Notes,
-            CaseSensitive = request.CaseSensitive,
-            Version = 1,
-            CreatedAt = now,
-            UpdatedAt = now,
-            UpdatedAtSortKey = TermSortKey.From(now)
-        };
+        var term = NewTerm(request, glossaryId);
         database.Terms.Add(term);
         try
         {
@@ -139,6 +123,27 @@ public sealed class TermService(AppDbContext database)
 
         await transaction.CommitAsync(cancellationToken);
         return ToResponse(term);
+    }
+
+    internal static Term NewTerm(CreateTermRequest request, Guid glossaryId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new Term
+        {
+            Id = Guid.NewGuid(),
+            GlossaryId = glossaryId,
+            SourceTerm = request.SourceTerm,
+            SourceTermKey = TermText.SourceKey(request.SourceTerm),
+            TargetTerm = request.TargetTerm,
+            SourceLanguage = request.SourceLanguage,
+            TargetLanguage = request.TargetLanguage,
+            Notes = request.Notes,
+            CaseSensitive = request.CaseSensitive,
+            Version = 1,
+            CreatedAt = now,
+            UpdatedAt = now,
+            UpdatedAtSortKey = TermSortKey.From(now)
+        };
     }
 
     public async Task<TermResponse> GetAsync(Guid id, CancellationToken cancellationToken)

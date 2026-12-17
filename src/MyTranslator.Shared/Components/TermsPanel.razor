@@ -70,6 +70,8 @@
                           OnDebounceIntervalElapsed="OnSearchDebouncedAsync" />
         </MudItem>
     </MudGrid>
+    <ExchangePanel @key="(_glossaryId, _sourceLanguage, _targetLanguage)" GlossaryId="_glossaryId"
+                   Pair="LanguagePair.Normalize(_sourceLanguage, _targetLanguage)" Changed="ReloadFromFirstPageAsync" />
 
     @if (_loadError is not null)
     {

@@ -174,6 +174,7 @@ app.MapReviewEndpoints();
 app.MapTermEndpoints();
 app.MapGlossaryEndpoints();
 app.MapTranslationMemoryEndpoints();
+app.MapPost("/api/exchange", Exchange.RunAsync);
 app.MapRuleEndpoints();
 app.MapSegmentEditingEndpoints();
 

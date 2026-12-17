@@ -233,7 +233,7 @@ public static class TranslationMemoryEndpoints
         return limit;
     }
 
-    private static CreateTranslationMemoryEntryRequest ParseEntry(JsonElement item)
+    internal static CreateTranslationMemoryEntryRequest ParseEntry(JsonElement item)
     {
         if (item.ValueKind != JsonValueKind.Object)
         {

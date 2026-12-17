@@ -392,7 +392,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
             entry.CreatedAt);
     }
 
-    private static PreparedEntry Prepare(CreateTranslationMemoryEntryRequest request)
+    internal static PreparedEntry Prepare(CreateTranslationMemoryEntryRequest request)
     {
         var markupTableJson = TranslationMemoryMarkup.ValidateAndCanonicalize(
             request.MarkupTable,
@@ -508,7 +508,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
         _ => false
     };
 
-    private sealed record PreparedEntry(
+    internal sealed record PreparedEntry(
         CreateTranslationMemoryEntryRequest Request,
         string MarkupTableJson,
         string ContentKey);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Tmx" xml:space="preserve"><value>TMX 交换</value></data>
+  <data name="Terms" xml:space="preserve"><value>术语表 JSON 交换</value></data>
+  <data name="Select" xml:space="preserve"><value>请选择完整的源语言和目标语言。</value></data>
+  <data name="Range" xml:space="preserve"><value>仅按语言对 {0} → {1} 交换当前库，忽略文本筛选。</value></data>
+  <data name="Export" xml:space="preserve"><value>导出此范围</value></data>
+  <data name="Pick" xml:space="preserve"><value>选择文件并预览</value></data>
+  <data name="Apply" xml:space="preserve"><value>只导入可用条目</value></data>
+  <data name="Count" xml:space="preserve"><value>可用 {0} · 跳过 {1} · 已新增 {2}</value></data>
+  <data name="ready" xml:space="preserve"><value>可用</value></data>
+  <data name="duplicate" xml:space="preserve"><value>重复</value></data>
+  <data name="conflict" xml:space="preserve"><value>冲突</value></data>
+  <data name="language" xml:space="preserve"><value>语言不符</value></data>
+  <data name="invalid" xml:space="preserve"><value>格式或标记不兼容</value></data>
+  <data name="Failed" xml:space="preserve"><value>读写失败，请使用不超过 4 MiB 的 UTF-8 文件并检查下载权限。</value></data>
+</root>

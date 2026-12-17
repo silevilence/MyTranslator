@@ -104,4 +104,7 @@
   <ItemGroup>
     <EmbeddedResource Update="Resources\SegmentReferences.resx"><LogicalName>MyTranslator.Shared.Components.SegmentReferences.resources</LogicalName></EmbeddedResource>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\ExchangePanel.resx"><LogicalName>MyTranslator.Shared.Components.ExchangePanel.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
 </Project>

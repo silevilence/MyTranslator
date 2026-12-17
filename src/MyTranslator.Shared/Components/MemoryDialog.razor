@@ -13,6 +13,7 @@
             <MudCheckBox T="bool" @bind-Value="_phrase" @bind-Value:after="Reset" Disabled="_busy" Label="@L["Phrase"]" />
             <MudButton Disabled="_busy || !Pair.CanConfirm" OnClick="SearchAsync">@L["Find"]</MudButton>
         </MudStack>
+        <ExchangePanel @key="Pair" Pair="Pair" Changed="SearchAsync" />
         @if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
         @if (_page is not null)
         {
