@@ -12,7 +12,12 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddLocalization();
 builder.Services.AddAuthorizationCore();
-builder.Services.AddMudServices();
+builder.Services.AddMudServices(options =>
+{
+    options.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomLeft;
+    options.SnackbarConfiguration.VisibleStateDuration = 3000;
+    options.SnackbarConfiguration.MaxDisplayedSnackbars = 2;
+});
 builder.Services.AddTransient<MudBlazor.MudLocalizer, ChineseMudLocalizer>();
 builder.Services.AddLocalizationInterceptor<MudBlazor.DefaultLocalizationInterceptor>(sp =>
     new MudBlazor.DefaultLocalizationInterceptor(

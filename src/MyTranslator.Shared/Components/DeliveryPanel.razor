@@ -30,10 +30,12 @@ else
             </MudButton>
         }
     </MudStack>
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
     @foreach (var (key, check) in _checks.Coverage)
     {
         <MudText Typo="Typo.caption" Class="me-3">@L[key] · @L[check.Status] @check.CheckedSegments / @_checks.TotalCount</MudText>
     }
+    </MudStack>
     @if (_checks.Items.Count > 0)
     {
         <MudTable T="Finding" Items="_checks.Items" Dense="true" Virtualize="true" Height="160px">

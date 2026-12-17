@@ -14,6 +14,6 @@ public sealed class TaskActivity : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropColumn("LastActivityAt", "TranslationTasks");
+        migrationBuilder.Sql("ALTER TABLE TranslationTasks DROP COLUMN LastActivityAt");
     }
 }

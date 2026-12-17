@@ -3,6 +3,7 @@
 @using MyTranslator.Shared.Models
 @using MyTranslator.Shared.Services
 @inject ImportExportService Import
+@inject WorkbenchClient Workbench
 @inject ApiErrorMessageProvider ErrorProvider
 @inject IJSRuntime Js
 @inject NavigationManager Nav
@@ -107,7 +108,7 @@ else
                     @if (item.Progress is { } progress)
                     {
                         <MudText Typo="Typo.caption">
-                            @Localizer["Pending", progress.TotalSegments - progress.ConfirmedSegments]
+                            @Localizer["Pending", progress.TotalSegments - progress.ConfirmedSegments] ·
                             @Localizer["LastActivity", FormatCreatedAt(item.LastActivityAt ?? item.CreatedAt)]
                         </MudText>
                         <ProgressBoard Status="@item.Status" Progress="progress" />
@@ -127,6 +128,11 @@ else
                 </div>
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Medium" Color="Color.Default" Class="mt-task-row-chevron" />
             </a>
+            <MudButton Size="Size.Small" Disabled="_checking.Contains(item.TaskId)" OnClick="() => CheckAsync(item)">
+                @Localizer["Check"]
+            </MudButton>
+            <MudText Typo="Typo.caption" role="status">@(_checking.Contains(item.TaskId) ? Localizer["Checking"].Value :
+                _checks.GetValueOrDefault((item.TaskId, item.ExtractionRevision, item.LastActivityAt), Localizer["NotChecked"].Value))</MudText>
             </MudTd>
             </RowTemplate>
         </MudTable>
@@ -189,6 +195,27 @@ else
     /// <summary>首页加载代次：筛选切换使旧代次分页响应过期，防止旧筛选数据混入新列表。</summary>
     private int _loadGeneration;
 
+    private sealed record CheckResult(int AffectedSegments, int ItemCount, DateTimeOffset CheckedAt);
+    private readonly HashSet<Guid> _checking = [];
+    private readonly Dictionary<(Guid, int, DateTimeOffset?), string> _checks = new();
+
+    private async Task CheckAsync(TaskListItem item)
+    {
+        if (!_checking.Add(item.TaskId)) return;
+        var key = (item.TaskId, item.ExtractionRevision, item.LastActivityAt);
+        try
+        {
+            var pair = await TaskLanguagePairStore.LoadAsync(Js, item.TaskId);
+            var result = await Workbench.RequestAsync<CheckResult>($"tasks/{item.TaskId}/checks", new
+                { item.ExtractionRevision, pair.SourceLanguage, pair.TargetLanguage }, _lifetime.Token);
+            _checks[key] = Localizer["Checked", result.AffectedSegments, result.ItemCount, result.CheckedAt.ToLocalTime().ToString("HH:mm")];
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { _checks[key] = Localizer["CheckFailed", ErrorProvider.ForException(ex)]; }
+        finally { _checking.Remove(item.TaskId); }
+    }
+
     private ReadingPosition? _last;
     protected override async Task OnInitializedAsync()
     {
@@ -216,11 +243,6 @@ else
 
     private async Task LoadFirstPageAsync()
     {
-        if (_loading)
-        {
-            return;
-        }
-
         _loading = true;
         _loadingMore = false;
         _loadError = null;
@@ -251,7 +273,7 @@ else
         }
         finally
         {
-            _loading = false;
+            if (generation == _loadGeneration) _loading = false;
         }
     }
 

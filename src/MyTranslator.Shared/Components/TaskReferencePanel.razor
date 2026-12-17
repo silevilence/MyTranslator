@@ -23,7 +23,7 @@
             <MudButton Href="/terms" StartIcon="@Icons.Material.Filled.MenuBook">@Localizer["Manage"]</MudButton>
         </MudStack>
         <MudText Typo="Typo.body2" Class="mt-2">@Localizer["Help"]</MudText>
-        <MudTextField T="string" Value="_background" ValueChanged="ChangeBackgroundAsync" Immediate="true"
+        <MudTextField T="string" Value="@_background" ValueChanged="ChangeBackgroundAsync" Immediate="true"
                       Label="@Localizer["Background"]" HelperText="@Localizer["BackgroundHelp"]"
                       Lines="4" MaxLength="4000" Variant="Variant.Outlined" Class="mt-4" Disabled="Disabled || _saving" />
         <MudStack Row="true" Class="mt-3">
@@ -102,7 +102,7 @@
             if (!_disposed && generation == _generation)
             {
                 _loading = false;
-                await OnBlockedChanged.InvokeAsync(_error is not null || Dirty || _reference is null);
+                await OnBlockedChanged.InvokeAsync(Dirty);
             }
         }
     }

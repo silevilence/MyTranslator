@@ -13,7 +13,7 @@
                     SearchFunc="@((text, _) => Search(source, text))" MaxItems="null" MaxHeight="168"
                     Variant="Variant.Outlined" Immediate="true" CoerceText="false" DebounceInterval="0"
                     AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomLeft" OpenOnFocus="false"
-                    OpenChanged="OnMenuChanged">
+                    AdornmentAriaLabel="@L[source ? "Source" : "Target"]" OpenChanged="OnMenuChanged">
                     <ItemTemplate Context="tag">@Label(tag)</ItemTemplate>
                 </MudAutocomplete>
             }

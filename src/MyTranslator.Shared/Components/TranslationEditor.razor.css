@@ -27,3 +27,7 @@
 footer { display: flex; gap: 16px; align-items: center; padding-inline: 8px; background: var(--mud-palette-surface); }
 .mt-editor-toolbar ::deep .mt-editor-toolbar-group { flex-wrap: wrap; }
 .mt-editor ::deep .mt-detail-card { height: 100%; }
+
+.mt-editor-toolbar { border-bottom: 1px solid var(--mud-palette-divider); border-radius: var(--mud-default-borderradius) var(--mud-default-borderradius) 0 0; }
+footer { margin-top: 4px; border-top: 1px solid var(--mud-palette-divider); }
+footer ::deep button { text-transform: none; }

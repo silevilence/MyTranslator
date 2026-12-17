@@ -9,7 +9,7 @@
     <MudText Typo="Typo.body2" Class="mt-1">@L["Description"]</MudText>
     <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">@L["Limits"]</MudText>
     <MudFileUpload T="IReadOnlyList<IBrowserFile>" Accept=".txt,.md,.markdown,.html,.htm,.epub,.srt,.vtt"
-                   AppendMultipleFiles="@(!_replace)" Files="_files" FilesChanged="FilesChanged" MaximumFileCount="1000" Disabled="_busy" Class="mt-4">
+                   AppendMultipleFiles="false" FilesChanged="FilesChanged" MaximumFileCount="1000" Disabled="_busy" Class="mt-4">
         <CustomContent Context="upload">
             <MudButton OnClick="async () => { _replace = false; await upload.OpenFilePickerAsync(); }" Disabled="_busy" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">@L[_files.Count == 0 ? "Choose" : "Append"]</MudButton>
             @if (_files.Count > 0)
@@ -44,7 +44,7 @@
     }
     @if (_files.Count <= 1)
     {
-        <MudSelect T="string" Value="_type" ValueChanged="TypeChanged" Label="@L["FileType"]" HelperText="@L["TypeHelp"]"
+        <MudSelect T="string" Value="@_type" ValueChanged="TypeChanged" Label="@L["FileType"]" HelperText="@L["TypeHelp"]"
                    Variant="Variant.Outlined" Disabled="_busy" Class="mt-4">
             <MudSelectItem Value="@("auto")">@L["Auto"]</MudSelectItem>
             <MudSelectItem Value="@("txt")">@L["Txt"]</MudSelectItem>
@@ -82,7 +82,7 @@
     {
         <MudAlert Severity="Severity.Error" Class="mt-3" role="alert">@_error</MudAlert>
     }
-    <MudButton OnClick="SubmitAsync" Disabled="_busy || _files.Count == 0 || Validate() is not null" Variant="Variant.Filled" Color="Color.Primary"
+    <MudButton OnClick="SubmitAsync" Disabled="_busy || _files.Count == 0 || Validate(_files) is not null" Variant="Variant.Filled" Color="Color.Primary"
                StartIcon="@Icons.Material.Filled.FileUpload" Class="mt-4">
         @if (_busy) { <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" /> }
         @L[_busy ? "Importing" : "Create"]
@@ -108,28 +108,52 @@
         "txt" => "Txt", "markdown" => "Markdown", "html" => "Html", "epub" => "Epub",
         "srt" => "Srt", "vtt" => "Vtt", _ => "UnknownFormat"
     }];
-    private void TypeChanged(string value) { _type = value; _error = Validate(); }
+    private void TypeChanged(string value) { _type = value; _error = Validate(_files); }
 
-    private void FilesChanged(IReadOnlyList<IBrowserFile> files)
+    // 同一 input 第二次选择会使上一批浏览器句柄失效，按总限额保留选中内容。
+    private sealed record SelectedFile(string Name, string ContentType, DateTimeOffset LastModified, byte[] Bytes) : IBrowserFile
     {
-        if (_busy) return;
-        _files = files;
-        _type = "auto";
-        _error = Validate();
+        public long Size => Bytes.LongLength;
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) =>
+            Size <= maxAllowedSize ? new MemoryStream(Bytes, writable: false) : throw new IOException();
     }
-    private void Remove(IBrowserFile file) { _files = _files.Where(item => item != file).ToArray(); _error = Validate(); }
-    private string? Validate()
+
+    private async Task FilesChanged(IReadOnlyList<IBrowserFile> files)
     {
-        if (_files.Count > 20 || _files.Select(file => file.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _files.Count)
+        if (_busy || files.Count == 0) return;
+        var next = _replace ? new List<IBrowserFile>() : _files.ToList();
+        _replace = false;
+        _error = Validate([.. next, .. files]);
+        if (_error is not null) return;
+        _busy = true;
+        try
+        {
+            foreach (var file in files)
+            {
+                await using var stream = file.OpenReadStream(10 * 1024 * 1024);
+                var bytes = new byte[checked((int)file.Size)];
+                await stream.ReadExactlyAsync(bytes);
+                next.Add(new SelectedFile(file.Name, file.ContentType, file.LastModified, bytes));
+            }
+            _files = next;
+            _type = "auto";
+        }
+        catch (Exception ex) when (ex is IOException or Microsoft.JSInterop.JSException) { _error = L["ReadFailed"]; }
+        finally { _busy = false; }
+    }
+    private void Remove(IBrowserFile file) { _files = _files.Where(item => item != file).ToArray(); _error = Validate(_files); }
+    private string? Validate(IReadOnlyList<IBrowserFile> files)
+    {
+        if (files.Count > 20 || files.Select(file => file.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Count)
             return Errors.ForError(400, "invalid_file_collection");
-        if (_files.Sum(file => file.Size) > 10 * 1024 * 1024)
+        if (files.Sum(file => file.Size) > 10 * 1024 * 1024)
             return L["TooLarge"];
         return null;
     }
     private async Task SubmitAsync()
     {
         if (_busy || _files.Count == 0) return;
-        _error = Validate();
+        _error = Validate(_files);
         if (_error is not null) return;
         _busy = true;
         try

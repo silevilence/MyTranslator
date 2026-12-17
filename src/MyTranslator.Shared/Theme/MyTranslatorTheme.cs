@@ -58,8 +58,10 @@ public static class MyTranslatorTheme
             SuccessContrastText = "#FFFFFF",
             TextSecondary = "#475569",
             ActionDisabled = "#475569",
-            AppbarBackground = "#2563EB",
-            AppbarText = "#FFFFFF",
+            AppbarBackground = "#FFFFFF",
+            AppbarText = "#17263F",
+            TextPrimary = "#17263F",
+            InfoContrastText = "#FFFFFF",
         };
     }
 
@@ -67,12 +69,12 @@ public static class MyTranslatorTheme
     {
         return new PaletteDark
         {
-            Primary = "#60A5FA",
+            Primary = "#85BFFE",
             Secondary = "#94A3B8",
-            Info = "#60A5FA",
+            Info = "#A5B4FC",
             Success = "#4ADE80",
             Warning = "#FBBF24",
-            Error = "#F87171",
+            Error = "#FC9191",
             PrimaryContrastText = "#0F172A",
             SecondaryContrastText = "#0F172A",
             SuccessContrastText = "#0F172A",

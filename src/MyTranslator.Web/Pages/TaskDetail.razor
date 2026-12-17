@@ -24,7 +24,7 @@
 else if (_summary is not null)
 {
     <SectionContent SectionName="task-language">
-    <MudButton OnClick="ChooseLanguageAsync" StartIcon="@Icons.Material.Filled.Translate" Disabled="_choosingLanguage">
+    <MudButton Color="Color.Inherit" OnClick="ChooseLanguageAsync" StartIcon="@Icons.Material.Filled.Translate" Disabled="_choosingLanguage">
         @Localizer["Language"] @(_tmLanguage.CanRun ? $"{_tmLanguage.SourceLanguage ?? Localizer["Auto"]} → {_tmLanguage.TargetLanguage}" : Localizer["Unset"])
     </MudButton>
     </SectionContent>
@@ -37,7 +37,11 @@ else if (_summary is not null)
                 </MudButton>
                 @if (_summary.Progress is { } progress)
                 {
-                    <MudText Typo="Typo.caption" Class="ms-2">@Localizer["Progress", progress.CompletedSegments, progress.TotalSegments, progress.ConfirmedSegments]</MudText>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="ms-2">
+                        <MudProgressLinear Value="@(100d * progress.CompletedSegments / Math.Max(progress.TotalSegments, 1))"
+                            Color="Color.Primary" Rounded="true" Class="task-meter" aria-label="@Localizer["Progress", progress.CompletedSegments, progress.TotalSegments, progress.ConfirmedSegments]" />
+                        <MudText Typo="Typo.caption">@Localizer["Progress", progress.CompletedSegments, progress.TotalSegments, progress.ConfirmedSegments]</MudText>
+                    </MudStack>
                 }
             </div>
             <MudSpacer />
@@ -126,10 +130,10 @@ else if (_summary is not null)
                         }
                     </div>
                 </MudPaper>
-                @if (_summary.Capabilities?.CanReextract == true && !_editorDirty && !_translationRunActive && !_reviewRunActive)
+                @if (_summary.Capabilities?.CanReextract == true && !_referenceBlocked && !_editorDirty && !_translationRunActive && !_reviewRunActive)
                 {
                     <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-                        <ReextractionPanel @key="(TaskId, _summary.ExtractionRevision)" PreviousCount="@(_summary.Counts?.Segments ?? 0)" TaskId="@TaskId" OnApplied="OnReextractionApplied" />
+                        <ReextractionPanel @key="(TaskId, _summary.ExtractionRevision)" PreviousCount="@(_summary.Counts?.Segments ?? 0)" TaskId="@TaskId" OnApplying="SetApplying" OnApplied="OnReextractionApplied" />
                     </MudPaper>
                 }
             </div>
@@ -137,7 +141,7 @@ else if (_summary is not null)
                     <TranslationRunPanel OnLocate="JumpAsync" Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                          TaskId="TaskId"
                                          ExtractionRevision="_summary.ExtractionRevision"
-                                         ExternalBusy="_reviewRunActive || _editorDirty || _referenceBlocked"
+                                         ExternalBusy="_applying || _reviewRunActive || _editorDirty || _referenceBlocked || _reference is null"
                                          OnActivityChanged="OnTranslationActivityChangedAsync"
                                          OnTranslationsCommitted="OnTranslationsCommittedAsync"
                                          OnTaskStateChanged="OnRunTaskStateChangedAsync" />
@@ -146,14 +150,14 @@ else if (_summary is not null)
                     <ReviewRunPanel OnLocate="JumpAsync" Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                     TaskId="TaskId"
                                     ExtractionRevision="_summary.ExtractionRevision"
-                                    ExternalBusy="_translationRunActive || _editorDirty || _referenceBlocked"
+                                    ExternalBusy="_applying || _translationRunActive || _editorDirty || _referenceBlocked || _reference is null"
                                     OnActivityChanged="OnReviewActivityChangedAsync"
                                     OnCommentsCommitted="OnReviewCommentsCommittedAsync"
                                     OnRunStateChanged="OnRunReviewStateChangedAsync" />
             </div>
             <div hidden="@(_tool != "Reference")">
                 <TaskReferencePanel OnLoaded="reference => _reference = reference" @key="TaskId" TaskId="TaskId"
-                                    Disabled="_translationRunActive || _reviewRunActive || _editorDirty"
+                                    Disabled="_applying || _translationRunActive || _reviewRunActive || _editorDirty"
                                     OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
             </div>
             <div hidden="@(_tool != "Delivery")">
@@ -193,7 +197,7 @@ else if (_summary is not null)
             <TranslationEditor @ref="_segmentList" @key="(TaskId, _segmentsKey, _summary.ExtractionRevision)"
                                TaskId="TaskId" ExtractionRevision="_summary.ExtractionRevision"
                                FileType="@_summary.FileType" SourceFiles="_summary.Files"
-                               Language="EffectiveLanguage" Busy="_translationRunActive || _reviewRunActive"
+                               Language="EffectiveLanguage" Busy="_applying || _translationRunActive || _reviewRunActive"
                                OnSaved="LoadAsync" OnRevisionChanged="OnSegmentsRevisionChanged"
                                OnDirtyChanged="dirty => _editorDirty = dirty" />
     </section>
@@ -254,7 +258,7 @@ else if (_summary is not null)
     private LanguagePair EffectiveLanguage => _choosingLanguage ? new(null, null) : _tmLanguage;
 
     /// <summary>任务摘要声明的公开导出条件（§4.3 capabilities.canExport）。</summary>
-    private bool CanExport => _summary?.Capabilities?.CanExport == true && !_editorDirty && !_referenceBlocked && !_translationRunActive && !_reviewRunActive;
+    private bool CanExport => !_applying && _summary?.Capabilities?.CanExport == true && !_editorDirty && !_referenceBlocked && !_translationRunActive && !_reviewRunActive;
     private string ExportHintKey => _exporting ? "ExportPreparing"
         : _editorDirty || _referenceBlocked ? "ExportSaveFirst"
         : _translationRunActive || _reviewRunActive ? "ExportRunActive"
@@ -275,6 +279,7 @@ else if (_summary is not null)
         _summary = null;
         _exportError = null;
         _editorDirty = false;
+        _applying = false;
         _reference = null;
         _referenceBlocked = true;
         _translationRunActive = false;
@@ -311,8 +316,20 @@ else if (_summary is not null)
         }
     }
 
-    private async Task OnReextractionApplied(TaskSummary summary)
+    private bool _applying;
+    private void SetApplying((Guid Task, bool Active) state)
     {
+        if (state.Task == TaskId) _applying = state.Active;
+    }
+
+    private void OnReextractionApplied(TaskSummary summary)
+    {
+        if (summary.TaskId != TaskId || _summary is null || summary.ExtractionRevision <= _summary.ExtractionRevision) return;
+        if (_editorDirty)
+        {
+            _loadError = ErrorProvider.ForError(409, "extraction_revision_changed");
+            return;
+        }
         // 重新提取后：分段 ID 全部更换、extractionRevision 递增，旧列表与游标失效，从第一页重新加载
         _summary = summary;
         _tool = null;

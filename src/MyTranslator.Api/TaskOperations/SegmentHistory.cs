@@ -3,13 +3,14 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using MyTranslator.Api.Data;
 using MyTranslator.Api.FileTasks;
+using MyTranslator.Api.Rules;
 
 namespace MyTranslator.Api.TaskOperations;
 
 public sealed record DecisionRequest(int ExtractionRevision, int Version, Guid RunId, int Position,
     [property: JsonRequired] string? Decision);
 
-public sealed class SegmentHistory(AppDbContext db, TaskOperationLock taskLock, SegmentEditingService editing)
+public sealed class SegmentHistory(AppDbContext db, TaskOperationLock taskLock, SegmentEditingService editing, QuantityCheck quantity)
 {
     private sealed record PriorEdit(int Version, string? TargetText, string Action);
     private sealed record Choice(Guid RunId, int Position, int Version, string Value);
@@ -19,6 +20,9 @@ public sealed class SegmentHistory(AppDbContext db, TaskOperationLock taskLock, 
 
     private static List<Choice> Choices(TranslationSegment row) =>
         JsonSerializer.Deserialize<List<Choice>>(row.DecisionsJson ?? "[]")!;
+
+    internal static bool ChangedSince(TranslationSegment row, int? version, string? reviewed) =>
+        row.TargetText != reviewed || version < row.Version && Edits(row).Any(e => e.Version >= version && e.TargetText != reviewed);
 
     internal static void Record(TranslationSegment row, string action)
     {
@@ -44,13 +48,17 @@ public sealed class SegmentHistory(AppDbContext db, TaskOperationLock taskLock, 
         {
             r.RunId, Version = r.SegmentVersion, r.TargetText,
             State = !r.Processed ? "processing" : !r.Succeeded ? "failed" : r.SegmentVersion is null ? "unknown"
-                : r.TargetText != row.TargetText ? "modified" : "current",
+                : ChangedSince(row, r.SegmentVersion, r.TargetText) ? "modified" : "current",
             Comments = r.CommentsJson is null
                 ? row.ReviewComments.Where(c => c.RunId == r.RunId).OrderBy(c => c.Position)
                     .Select(c => new ReviewCommentResponse(c.Severity.ToWireValue(), c.Issue, c.Suggestion)).ToArray()
                 : JsonSerializer.Deserialize<ReviewCommentResponse[]>(r.CommentsJson)
         });
-        return new { row.Version, row.TargetText, Edits = Edits(row), Reviews = reviews };
+        return new
+        {
+            row.Version, row.TargetText, Edits = Edits(row), Reviews = reviews,
+            QuantityDiffers = quantity.Differs(row.SourceText, row.TargetText, row.MarkupTableJson)
+        };
     }
 
     public async Task<SegmentResponse> DecideAsync(Guid id, Guid segmentId, DecisionRequest request, CancellationToken ct)

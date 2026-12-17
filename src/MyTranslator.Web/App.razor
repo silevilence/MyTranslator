@@ -5,7 +5,7 @@
 @inject IStringLocalizer<App> Localizer
 
 <MudThemeProvider ObserveSystemDarkModeChange="@Theme.FollowSystem" Theme="@_theme" IsDarkMode="@Theme.IsDark" IsDarkModeChanged="OnDarkModeChanged" />
-<MudDialogProvider />
+<MudDialogProvider CloseOnEscapeKey="true" />
 <MudSnackbarProvider />
 <MudPopoverProvider />
 
@@ -14,10 +14,8 @@
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
                 <Authorizing>
-                    <LayoutView Layout="typeof(MainLayout)">
                         <MudSkeleton Width="100%" Height="80px" />
                         <MudSkeleton Width="100%" Height="160px" Class="mt-4" />
-                    </LayoutView>
                 </Authorizing>
                 <NotAuthorized>
                     <RedirectToLogin />

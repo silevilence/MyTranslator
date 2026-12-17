@@ -10,7 +10,7 @@ POST /api/tasks/{id}/locate 为只读单处定位。正文 extractionRevision �
 
 ## 审核版本和历史
 
-GET /api/tasks/{id}/segments/{segmentId}/history?extractionRevision=1 返回 version、targetText、edits（version、targetText、action）与按运行时间倒序的 reviews（runId、version、targetText、state、comments）。state 取 processing、failed、unknown、modified、current，空数组表示未审核，成功且 comments 为空表示无意见。旧数据不推算版本。重审保存独立意见快照。分段 reviewComments 仍只读，原顺序与字段保留，新增 decision 可空。
+GET /api/tasks/{id}/segments/{segmentId}/history?extractionRevision=1 返回 version、targetText、quantityDiffers（当前保存译文有数量差异时为 true）、edits（version、targetText、action）与按运行时间倒序的 reviews（runId、version、targetText、state、comments）。state 取 processing、failed、unknown、modified、current，空数组表示未审核，成功且 comments 为空表示无意见。旧数据不推算版本。重审保存独立意见快照。分段 reviewComments 仍只读，原顺序与字段保留，新增 decision 可空。
 PUT 同前缀 /decision 接受 extractionRevision、version、runId、position（意见从零计）、decision（handled、keep、null 撤回）。只记录当前版针对该意见的个人选择，成功返回最新分段，不改译文、意见和确认状态。版本或意见替换返回 409 segment_version_conflict，非法值 400 invalid_decision。重审与重提取不继承选择。
 
 ## 数量人工核对
@@ -23,7 +23,7 @@ POST /api/tasks/{id}/checks 接受 extractionRevision 和可选明确语言对�
 
 ## 记忆库短语
 
-GET /api/tm/entries 增加可选 phrase=true。此时 query 对源文及译文做子串查找，按原无检索词顺序分页，不返回相似度。游标同时绑定模式和短语。省略 phrase 时保持原模糊查询规则。录入、删除与逐字对比沿用 TM 接口约定。
+GET /api/tm/entries 增加可选 phrase=true。此时 query 对源文及译文做保留大小写的子串查找，按原无检索词顺序分页，不返回相似度。游标同时绑定模式和短语。省略 phrase 时保持原模糊查询规则。录入、删除与逐字对比沿用 TM 接口约定。
 
 ## 术语与重复句
 

@@ -14,19 +14,20 @@
 
 <NavigationLock ConfirmExternalNavigation="IsDirty || _working && !_loading" OnBeforeInternalNavigation="BeforeNavigationAsync" />
 <SectionContent SectionName="editor-actions">
-    <MudButton Size="Size.Small" OnClick="ToggleListAsync">@L[_listCollapsed ? "OpenList" : "CloseList"]</MudButton>
-    <MudButton Size="Size.Small" OnClick="ToggleDetailAsync">@L[_detailCollapsed ? "OpenPanel" : "ClosePanel"]</MudButton>
+    <MudButton Color="Color.Inherit" Size="Size.Small" OnClick="ToggleListAsync">@L[_listCollapsed ? "OpenList" : "CloseList"]</MudButton>
+    <MudButton Color="Color.Inherit" Size="Size.Small" OnClick="ToggleDetailAsync">@L[_detailCollapsed ? "OpenPanel" : "ClosePanel"]</MudButton>
 </SectionContent>
 <div class="mt-editor" id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     @if (_search)
     {
+        <div @onkeydown:stopPropagation="true">
         <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
-            <MudTextField T="string" Margin="Margin.Dense" Label="@L["SourceSearch"]" Immediate="true" @bind-Value="_source" @bind-Value:after="ResetSearch" />
-            <MudTextField T="string" Margin="Margin.Dense" Label="@L["TargetSearch"]" Immediate="true" @bind-Value="_target" @bind-Value:after="ResetSearch" />
-            <MudNumericField T="int" Margin="Margin.Dense" Label="@L["GoOrder"]" Min="1" Max="_total" @bind-Value="_order" Immediate="true" />
+            <MudTextField T="string" Disabled="NavigationLocked" Margin="Margin.Dense" Label="@L["SourceSearch"]" Immediate="true" @bind-Value="_source" @bind-Value:after="ResetSearch" />
+            <MudTextField T="string" Disabled="NavigationLocked" Margin="Margin.Dense" Label="@L["TargetSearch"]" Immediate="true" @bind-Value="_target" @bind-Value:after="ResetSearch" />
+            <MudNumericField T="int" Disabled="NavigationLocked" Margin="Margin.Dense" Label="@L["GoOrder"]" Min="1" Max="_total" @bind-Value="_order" Immediate="true" />
             @foreach (var field in Filters)
             {
-                <MudSelect T="string" Margin="Margin.Dense" Label="@L[field[0]]" Value="@Filter(field[0])" ValueChanged="value => SetFilter(field[0], value)" Clearable="true">
+                <MudSelect T="string" Disabled="NavigationLocked" Margin="Margin.Dense" Label="@L[field[0]]" Value="@Filter(field[0])" ValueChanged="value => SetFilter(field[0], value)" Clearable="true">
                     @foreach (var code in field.Skip(1)) { <MudSelectItem Value="@(code)">@L["Filter" + code]</MudSelectItem> }
                 </MudSelect>
             }
@@ -36,12 +37,13 @@
             <MudButton OnClick="NextUnconfirmedAsync" Disabled="NavigationLocked">@L["NextOpen"]</MudButton>
             <MudText Typo="Typo.caption" role="status">@_matches</MudText>
         </MudStack>
+        </div>
     }
     <div class="mt-editor-toolbar">
         <MudButton OnClick="() => _search = !_search" StartIcon="@Icons.Material.Filled.Search" Size="Size.Small">@L["Find"]</MudButton>
         @if (SourceFiles is { Count: > 1 })
         {
-            <MudSelect T="int" Label="@L["Member"]" Value="_member" ValueChanged="ChooseMemberAsync" Margin="Margin.Dense" Disabled="_working">
+            <MudSelect T="int" Label="@L["Member"]" Value="_member" ValueChanged="ChooseMemberAsync" Margin="Margin.Dense" Disabled="NavigationLocked">
                 <MudSelectItem Value="0">@L["AllMembers"]</MudSelectItem>
                 @for (var i = 0; i < SourceFiles.Count; i++)
                 {
@@ -59,9 +61,12 @@
 
             <MudButton OnClick="_selected.Clear" Disabled="Locked || _selected.Count == 0">@L["ClearSelection"]</MudButton>
             }
-            <MudButton OnClick="FromStartAsync" Disabled="_working" Size="Size.Small">@L["FromStart"]</MudButton>
+            <MudButton OnClick="FromStartAsync" Disabled="NavigationLocked" Size="Size.Small">@L["FromStart"]</MudButton>
             <MudButton OnClick="SelectLoaded" Disabled="Locked" Size="Size.Small">@L["SelectLoaded", Math.Min(VisibleRows.Count, SelectionLimit)]</MudButton>
-            <MudText Typo="Typo.caption" role="status">@L["Selection", _selected.Count, _items.Count, MissingCount, SelectionLimit]</MudText>
+            <MudText Typo="Typo.caption" role="status">
+                @L["Selection", _selected.Count, _items.Count, MissingCount, SelectionLimit]
+                @if (_selected.Count == SelectionLimit) { @L["Limit", SelectionLimit] }
+            </MudText>
         </MudStack>
         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-editor-count" aria-live="polite">@L["Loaded", _items.Count, _total]</MudText>
@@ -97,7 +102,7 @@
         <MudBreakpointProvider>
             <EditorSplitArea ListCollapsed="_listCollapsed" Ratio="_splitRatio" DetailCollapsed="_detailCollapsed" OnSplitKeyDown="SplitKeyAsync">
                 <ListContent>
-                    <SegmentList Items="VisibleRows" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="NavigationLocked"
+                    <SegmentList RowsVersion="_rowsVersion" Rules="_rules" Items="VisibleRows" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="NavigationLocked"
                                  OnSelect="SelectAsync" OnToggle="Toggle" OnKeyDown="ListKeyAsync">
                         <Diagnostics Context="segment"><RuleViolationBadge Violations="RulesFor(segment)" /></Diagnostics>
                     </SegmentList>
@@ -119,7 +124,7 @@
                             OnUnconfirm="UnconfirmCurrentAsync" OnClear="ClearAsync" OnKeyDown="EditorKeyAsync">
                             <References Context="segment">
                                 @if (IsDirty) { <MudText Typo="Typo.caption">@L["SavedDiagnostics"]</MudText> }
-                                <MudTabs>
+                                <MudTabs MinimumTabWidth="76px" TabPanelsClass="pt-3">
                                     <MudTabPanel Text="@L["Checks"]">
                                         <RuleViolationBadge Violations="RulesFor(segment)" />
                                         <ReviewHistory TaskId="TaskId" Revision="ExtractionRevision" Row="segment" Disabled="@(Locked || IsDirty)" OnChanged="DecisionChangedAsync" />
@@ -149,7 +154,7 @@
         </MudBreakpointProvider>
     }
     <footer>
-        <MudText Typo="Typo.caption">@L["Position", _draft?.Original.Order ?? 0, _total]</MudText>
+        <MudText Typo="Typo.caption" role="status">@L["Position", _draft?.Original.Order ?? 0, _total]</MudText>
         <MudText Typo="Typo.caption" role="status">@L[_error is not null ? "Failed" : IsDirty ? "Editing" : "Clean"]</MudText>
         <MudSpacer />
         <MudButton Size="Size.Small" OnClick="ShowHelpAsync">@L["Keys"]</MudButton>
@@ -179,6 +184,9 @@
     private readonly string _elementId = "editor-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _lifetime = new();
     private List<Segment> _items = [];
+    private int _rowsVersion;
+    private bool _reportedDirty;
+    private bool _saved;
     private readonly HashSet<Guid> _selected = [];
     private SegmentDraft? _draft;
     private Segment? _conflict;
@@ -249,7 +257,9 @@
     {
         if (Busy && IsDirty || _stale || _conflict is not null) return;
         await SaveCoreAsync();
+        var requestedLanguage = Language;
         var window = await GetWindowAsync(order, direction, filtered, status);
+        if (_disposed || filtered && requestedLanguage != Language) return;
         _matches = L["Matches", window.Position, window.MatchCount];
         if (window.Order is null) return;
         if (!filtered) _member = 0;
@@ -266,7 +276,7 @@
     private IReadOnlyList<Segment> VisibleRows => _member > 0 && SourceFiles is not null
         ? _items.Where(row => row.SourceFileName == SourceFiles[_member - 1].FileName).ToArray() : _items;
 
-    private Task FromStartAsync() => RunAsync(async () =>
+    private Task FromStartAsync() => NavigationLocked ? Task.CompletedTask : RunAsync(async () =>
     {
         await SaveCoreAsync();
         _member = 0;
@@ -278,7 +288,7 @@
         await ReloadCoreAsync();
     });
 
-    private Task ChooseMemberAsync(int member) => RunAsync(async () =>
+    private Task ChooseMemberAsync(int member) => NavigationLocked ? Task.CompletedTask : RunAsync(async () =>
     {
         await SaveCoreAsync();
         _member = member;
@@ -351,7 +361,7 @@
                 _listCollapsed = !collapsed && await Js.InvokeAsync<string?>("mtStorage.getItem", "mt.listHidden") == "1";
             }
             // 列表未加载完成时分隔条不存在，initSplit 返回 false，待下次渲染重试
-            _splitRef = DotNetObjectReference.Create(this);
+            _splitRef ??= DotNetObjectReference.Create(this);
             _splitAttached = await Js.InvokeAsync<bool>("mtEditor.initSplit", _elementId, _splitRef);
             StateHasChanged();
         }
@@ -364,6 +374,11 @@
         {
             _refocusPanel = false;
             if (_panel is not null) await _panel.FocusAsync();
+        }
+        if (_saved && !_working && !_disposed)
+        {
+            _saved = false;
+            await Task.WhenAll(OnSaved.InvokeAsync(), RefreshDiagnosticsAsync(defer: true));
         }
     }
     private Task ToggleDetailAsync()
@@ -423,9 +438,9 @@
         finally { _working = false; _loading = false; }
         if (!_disposed)
         {
-            await RememberAsync();
-            await OnDirtyChanged.InvokeAsync(IsDirty);
             StateHasChanged();
+            await RememberAsync();
+            await DraftChangedAsync();
             if (_refreshPending) { _refreshPending = false; await RefreshAsync(); }
         }
     }
@@ -485,6 +500,7 @@
                 if (order > _items.Count)
                 {
                     await LocateCoreAsync(order.Value, 0, false);
+                    if (saved.Member > 0 && saved.Member <= SourceFiles?.Count) _member = saved.Member;
                     _restored = true;
                     await RefreshDiagnosticsAsync();
                     return;
@@ -550,10 +566,8 @@
         Replace(saved);
         if (_matches is not null) _matches = L["Updated"];
         _draft = new(saved);
-        await OnDirtyChanged.InvokeAsync(false);
-        _ = OnSaved.InvokeAsync();
+        _saved = true;
         if (!batch) Snackbar.Add(L["Saved"], Severity.Success);
-        _ = RefreshDiagnosticsAsync();
     }
 
     private async Task BatchAsync(bool confirmed)
@@ -566,9 +580,8 @@
             rows.Select(row => new SegmentVersion(row.Id, row.Version)).ToArray(), Language.SourceLanguage, Language.TargetLanguage), _lifetime.Token);
         foreach (var row in saved) Replace(row);
         if (_draft is not null) _draft = new(_items.First(row => row.Id == _draft.Original.Id));
-        _ = OnSaved.InvokeAsync();
+        _saved = true;
         Snackbar.Add(L["Saved"], Severity.Success);
-        _ = RefreshDiagnosticsAsync();
     }
 
     private Task InsertTermAsync(string text) => _panel?.InsertAsync(text) ?? Task.CompletedTask;
@@ -611,7 +624,7 @@
     private void Replace(Segment segment)
     {
         var index = _items.FindIndex(row => row.Id == segment.Id);
-        if (index >= 0) _items[index] = segment;
+        if (index >= 0) { _items[index] = segment; _rowsVersion++; }
     }
     private const int SelectionLimit = 200;
     private int MissingCount => _items.Count(row => _selected.Contains(row.Id) &&
@@ -630,7 +643,12 @@
         _selected.UnionWith(VisibleRows.Take(SelectionLimit).Select(row => row.Id));
     }
 
-    private Task DraftChangedAsync() => OnDirtyChanged.InvokeAsync(IsDirty);
+    private Task DraftChangedAsync()
+    {
+        if (_reportedDirty == IsDirty) return Task.CompletedTask;
+        _reportedDirty = IsDirty;
+        return OnDirtyChanged.InvokeAsync(_reportedDirty);
+    }
     private async Task ClearAsync()
     {
         if (!Locked && await ConfirmAsync(L["ClearPrompt"])) await RunAsync(() => SaveCoreAsync(clear: true));
@@ -638,9 +656,9 @@
     private async Task DiscardAndRefreshAsync()
     {
         if (_working || Busy || IsDirty && !await ConfirmAsync(L["DiscardPrompt"])) return;
-        _draft = null;
+        _draft = _draft is null ? null : new(_draft.Original);
         _conflict = null;
-        await OnDirtyChanged.InvokeAsync(false);
+        await DraftChangedAsync();
         if (_stale) { await OnRevisionChanged.InvokeAsync(); return; }
         await RefreshAsync();
     }
@@ -723,7 +741,8 @@
 
     private IReadOnlyList<RuleFinding> RulesFor(Segment segment) => EditorDiagnostics.RulesFor(_rules, TaskId, ExtractionRevision, segment);
     private IReadOnlyList<TermMisalignment> TermsFor(Segment segment) => EditorDiagnostics.TermsFor(_terms, TaskId, ExtractionRevision, segment, Language);
-    private async Task RefreshDiagnosticsAsync()
+    private Task RefreshDiagnosticsAsync() => RefreshDiagnosticsAsync(false);
+    private async Task RefreshDiagnosticsAsync(bool defer)
     {
         if (_disposed) return;
         var generation = ++_diagnosticGeneration;
@@ -735,8 +754,13 @@
         _diagnosticLanguage = language;
         _diagnosticsLoading = true;
         _diagnosticsError = null;
-        _rules = null;
-        _terms = null;
+        if (defer)
+        {
+            // 连续确认时合并诊断，按版本过滤的旧结果不会贴到新译文上。
+            try { await Task.Delay(250, token); }
+            catch (OperationCanceledException) { return; }
+        }
+        else { _rules = null; _terms = null; }
         await Task.WhenAll(LoadRulesAsync(), LoadTermsAsync());
         if (generation == _diagnosticGeneration && !_disposed) { _diagnosticsLoading = false; StateHasChanged(); }
 

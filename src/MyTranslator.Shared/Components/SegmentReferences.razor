@@ -11,28 +11,27 @@ else if (_data is null) { <MudSkeleton Height="56px" /> }
 else
 {
     <MudButton Disabled="Disabled || _busy || !Language.CanConfirm || _data.GlossaryId is null" OnClick="AddAsync">@L["Add"]</MudButton>
-    @foreach (var hit in _data.Hits)
+    @if (_data.Hits.Count > 0)
     {
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-            <MudText>@hit.SourceTerm → @hit.TargetTerm · @L[hit.Aligned ? "Aligned" : "Missing", hit.Count]</MudText>
-            <MudButton Disabled="Disabled || _busy" OnClick="() => OnInsert.InvokeAsync(hit.TargetTerm)">@L["Insert"]</MudButton>
-        </MudStack>
+        <MudTable T="Hit" Items="_data.Hits" Dense="true" Virtualize="true" Height="140px">
+            <RowTemplate>
+                <MudTd>@context.SourceTerm → @context.TargetTerm · @L[context.Aligned ? "Aligned" : "Missing", context.Count]</MudTd>
+                <MudTd><MudButton Disabled="Disabled || _busy" OnClick="() => OnInsert.InvokeAsync(context.TargetTerm)">@L["Insert"]</MudButton></MudTd>
+            </RowTemplate>
+        </MudTable>
     }
     @if (_data.Repeats.Count > 1)
     {
         <MudText Typo="Typo.h2">@L["Repeats"]</MudText>
         <MudText Typo="Typo.caption">@L[Dirty ? "SaveFirst" : "Scope"]</MudText>
-        <MudSelect T="Guid" Label="@L["Use"]" Value="_source" ValueChanged="Choose" Disabled="_busy || Disabled || Dirty">
-            @foreach (var row in _data.Repeats.Where(r => r.Compatible && r.TargetText is not null))
-            {
-                <MudSelectItem Value="row.Id">@row.Order · @row.TargetText</MudSelectItem>
-            }
-        </MudSelect>
         <MudTable T="Repeat" Items="_data.Repeats" Virtualize="true" Dense="true" Height="200px">
             <RowTemplate>
                 <MudTd>
+                    <MudButton Size="Size.Small" Variant="@(context.Id == _source ? Variant.Filled : Variant.Outlined)"
+                        Disabled="@(_busy || Disabled || Dirty || !context.Compatible || context.TargetText is null)"
+                        OnClick="() => Choose(context.Id)">@L["Use"]</MudButton>
                     <MudCheckBox T="bool" Value="_selected.Contains(context.Id)" ValueChanged="value => Select(context.Id, value)"
-                        Label="@L["Row", context.Order]" Disabled="@(_busy || Disabled || Dirty || !Eligible(context))" />
+                        Label="@L["Row", context.Order]" Disabled="@(_busy || Disabled || Dirty || !Eligible(context) || _selected.Count >= 200 && !_selected.Contains(context.Id))" />
                 </MudTd>
                 <MudTd>
                     <MudText Typo="Typo.caption">@context.SourceFileName · @context.Before</MudText>

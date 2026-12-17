@@ -17,9 +17,9 @@ public sealed class ReviewHistory : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropColumn("SegmentVersion", "ReviewRunSegments");
-        migrationBuilder.DropColumn("CommentsJson", "ReviewRunSegments");
-        migrationBuilder.DropColumn("HistoryJson", "TranslationSegments");
-        migrationBuilder.DropColumn("DecisionsJson", "TranslationSegments");
+        migrationBuilder.Sql("ALTER TABLE ReviewRunSegments DROP COLUMN SegmentVersion");
+        migrationBuilder.Sql("ALTER TABLE ReviewRunSegments DROP COLUMN CommentsJson");
+        migrationBuilder.Sql("ALTER TABLE TranslationSegments DROP COLUMN HistoryJson");
+        migrationBuilder.Sql("ALTER TABLE TranslationSegments DROP COLUMN DecisionsJson");
     }
 }

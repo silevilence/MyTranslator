@@ -60,14 +60,14 @@ public sealed partial class WorkbenchService
         var snapshots = await db.ReviewRunSegments.AsNoTracking().Where(r => r.RunId == (latest == null ? Guid.Empty : latest.Id))
             .Select(r => new { r.SegmentId, r.Succeeded, r.SegmentVersion, r.TargetText }).ToListAsync(ct);
         var current = segments.ToDictionary(s => s.Id);
-        var reviewed = snapshots.Count(r => r.Succeeded && r.SegmentVersion is not null && current[r.SegmentId].TargetText == r.TargetText);
+        var reviewed = snapshots.Count(r => r.Succeeded && r.SegmentVersion is not null && !SegmentHistory.ChangedSince(current[r.SegmentId], r.SegmentVersion, r.TargetText));
         var translated = segments.Count(s => s.TargetText is not null);
         var review = latest is null ? "not_run" : latest.Status switch
         {
             ReviewRunStatus.Queued or ReviewRunStatus.Processing => "processing",
             ReviewRunStatus.Failed => "failed",
             _ when snapshots.Any(r => r.SegmentVersion is null) => "unknown",
-            _ when snapshots.Any(r => r.TargetText != current[r.SegmentId].TargetText) => "stale",
+            _ when snapshots.Any(r => SegmentHistory.ChangedSince(current[r.SegmentId], r.SegmentVersion, r.TargetText)) => "stale",
             _ when reviewed < translated => "partial",
             _ => "completed"
         };

@@ -1,4 +1,4 @@
-// Browser-only event cancellation; shortcut actions and draft logic remain in Blazor/C#.
+// 浏览器只处理原生事件与焦点，快捷键和草稿逻辑交给组件。
 window.mtEditor = {
     selection() {
         const field = document.activeElement;
@@ -31,6 +31,11 @@ window.mtEditor = {
             else if (rect.bottom > bounds.bottom) view.scrollTop += rect.bottom - bounds.bottom;
             return true;
         };
+        root.mtResize?.disconnect();
+        root.mtResize = new ResizeObserver(() => {
+            if (view.clientHeight && view.clientWidth) align();
+        });
+        root.mtResize.observe(view);
         if (align()) return;
         const observer = root.mtReveal = new MutationObserver(() => {
             if (align()) observer.disconnect();
@@ -51,6 +56,7 @@ window.mtEditor = {
     detach(id) {
         const root = document.getElementById(id);
         root?.mtReveal?.disconnect();
+        root?.mtResize?.disconnect();
         if (root?.mtEditorKey) root.removeEventListener('keydown', root.mtEditorKey);
         if (root) delete root.mtEditorKey;
         if (root?.mtSplit) {

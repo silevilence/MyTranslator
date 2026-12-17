@@ -114,7 +114,7 @@ public sealed partial class WorkbenchService(AppDbContext db, RuleEngine rules, 
             {
                 "quantity" => quantities.Differs(s.SourceText, s.TargetText, s.MarkupTableJson),
                 "failed" => failed.Contains(s.Id),
-                "rule" => rules.Evaluate(new(s.Id, s.SourceText, s.TargetText, s.MarkupTableJson,
+                "rule" => s.TargetText is not null && rules.Evaluate(new(s.Id, s.SourceText, s.TargetText, s.MarkupTableJson,
                     FileTaskService.SegmentFileType(task, s.SourceFileName))).Count > 0,
                 "term" => s.TargetText is not null && TermAlignmentMatcher.Match(terms, s.SourceText, s.TargetText, s.MarkupTableJson).Misalignments.Count > 0,
                 _ => true

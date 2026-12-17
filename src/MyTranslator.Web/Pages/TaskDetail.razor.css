@@ -14,8 +14,6 @@
     flex-wrap: wrap;
 }
 
-.mt-task-editor-section { scroll-margin-top: 64px; }
-
 .mt-task-export {
     display: flex;
     flex-direction: column;
@@ -33,14 +31,16 @@
 
 
 .workbench { height: calc(100dvh - 84px); display: flex; flex-direction: column; position: relative; }
-.taskbar, .tool-header { display: flex; align-items: center; gap: 8px; padding-block: 4px; }
+.taskbar, .tool-header { display: flex; align-items: center; gap: 8px; padding-block: 6px; }
 .identity { min-width: 0; display: grid; }
-.file-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(32vw, 40ch); }
-.identity ::deep .file-name { width: fit-content; font: var(--mud-typography-h6-font-family); font-weight: 600; }
+.file-label { display: block; text-transform: none; font-size: var(--mud-typography-h2-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(32vw, 40ch); }
+.identity ::deep .file-name { width: fit-content; font-weight: 600; }
 .taskbar ::deep button { flex-shrink: 0; }
 .tool:not([hidden]) {
-    position: absolute; inset: 68px 0 auto auto; width: min(100%, 900px); max-height: calc(100% - 72px);
+    position: absolute; inset: 72px 0 auto auto; width: min(100%, 900px); max-height: calc(100% - 72px);
     overflow: auto; padding: 0 16px 16px; background: var(--mud-palette-surface);
     z-index: 8; box-shadow: var(--mud-elevation-8); border: 1px solid var(--mud-palette-lines-default);
 }
 .tool-header { position: sticky; top: 0; background: var(--mud-palette-surface); z-index: 2; justify-content: space-between; }
+.identity ::deep .task-meter { width: 5vw; flex-shrink: 1; }
+.identity ::deep .mud-typography-caption { white-space: nowrap; }

@@ -17,8 +17,8 @@ internal static class Exchange
 
     internal static async Task<IResult> RunAsync(Request input, AppDbContext db, TranslationMemoryService memory, CancellationToken ct)
     {
-        if (!Bcp47LanguageTag.TryNormalize(input.SourceLanguage, out var from) ||
-            !Bcp47LanguageTag.TryNormalize(input.TargetLanguage, out var to) || from == to)
+        if (!Bcp47LanguageTag.TryNormalize(input.SourceLanguage ?? "", out var from) ||
+            !Bcp47LanguageTag.TryNormalize(input.TargetLanguage ?? "", out var to) || from == to)
             return Invalid();
         try
         {

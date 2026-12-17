@@ -116,7 +116,7 @@ public static class TranslationMemoryEndpoints
             throw Invalid("invalid_tm_source_text", "query must not exceed 20000 Unicode scalar values.");
         }
 
-        return TranslationMemoryText.NormalizeForSimilarity(normalized);
+        return request.Query["phrase"] == "true" ? normalized : TranslationMemoryText.NormalizeForSimilarity(normalized);
     }
 
     private static int ParseListLimit(string value)

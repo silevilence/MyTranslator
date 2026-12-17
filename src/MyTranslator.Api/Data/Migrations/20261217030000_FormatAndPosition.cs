@@ -16,8 +16,8 @@ public sealed class FormatAndPosition : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropColumn("WorkPositionJson", "TranslationTasks");
-        migrationBuilder.DropColumn("SubtitleStartMs", "TranslationSegments");
-        migrationBuilder.DropColumn("SubtitleEndMs", "TranslationSegments");
+        migrationBuilder.Sql("ALTER TABLE TranslationTasks DROP COLUMN WorkPositionJson");
+        migrationBuilder.Sql("ALTER TABLE TranslationSegments DROP COLUMN SubtitleStartMs");
+        migrationBuilder.Sql("ALTER TABLE TranslationSegments DROP COLUMN SubtitleEndMs");
     }
 }

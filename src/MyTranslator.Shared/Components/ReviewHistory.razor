@@ -23,12 +23,16 @@ else if (History)
 }
 else
 {
+    @if (_data.QuantityDiffers)
+    {
+        <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.Numbers" Dense="true" Class="mb-2">@L["Quantity"]</MudAlert>
+    }
     var latest = _data.Reviews.FirstOrDefault();
     var active = _data.Reviews.FirstOrDefault(r => r.State is not ("failed" or "processing"));
     <MudText Typo="Typo.body2" role="status">@L[latest?.State ?? "none"]</MudText>
     @if (active is not null)
     {
-        <MudText Typo="Typo.caption">@L["Reviewed", active.TargetText]</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">@L["Reviewed", active.TargetText]</MudText>
         @if (latest != active) { <MudText Typo="Typo.caption">@L["Previous"]</MudText> }
         @if (Row.ReviewComments.Count == 0) { <MudText>@L["Empty"]</MudText> }
         @foreach (var (comment, index) in Row.ReviewComments.Select((value, index) => (value, index)))
@@ -61,7 +65,7 @@ else
     [Parameter] public EventCallback<Segment> OnChanged { get; set; }
     private sealed record Edit(int Version, string? TargetText, string Action);
     private sealed record Review(Guid RunId, string State, string TargetText, ReviewComment[] Comments);
-    private sealed record Snapshot(int Version, Edit[] Edits, Review[] Reviews);
+    private sealed record Snapshot(int Version, Edit[] Edits, Review[] Reviews, bool QuantityDiffers);
     private Snapshot? _data;
     private Segment? _loaded;
     private CancellationTokenSource? _request;

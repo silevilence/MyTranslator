@@ -43,9 +43,9 @@
             <MudNavLink Href="/terms" Icon="@(Expanded ? Icons.Material.Filled.MenuBook : null)">
                 @Localizer[Expanded ? "NavTerms" : "Terms"]
             </MudNavLink>
-            <MudNavLink OnClick="OpenMemoryAsync" Icon="@(Expanded ? Icons.Material.Filled.History : null)">
+            <MudButton Class="memory" FullWidth="true" OnClick="OpenMemoryAsync" StartIcon="@(Expanded ? Icons.Material.Filled.History : null)">
                 @Localizer[Expanded ? "Memory" : "ShortMemory"]
-            </MudNavLink>
+            </MudButton>
             <MudNavLink Href="/tokens" Icon="@(Expanded ? Icons.Material.Filled.Key : null)">
                 @Localizer[Expanded ? "NavTokens" : "Tokens"]
             </MudNavLink>

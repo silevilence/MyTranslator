@@ -2,7 +2,7 @@
 @inject IStringLocalizer<SegmentList> L
 
 <div class="mt-seg-list" tabindex="0" @onkeydown="OnKeyDown" aria-label="@L["List"]">
-    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" ItemSize="64" OverscanCount="5" Height="100%" Class="mt-rows" FixedHeader="true"
+    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" ItemSize="64" OverscanCount="3" Height="100%" Class="mt-rows" FixedHeader="true"
               RowClassFunc="@RowClass" OnRowClick="RowClicked">
         <HeaderContent>
             <MudTh Class="mt-seg-col-check">@L["Select"]</MudTh>
@@ -13,7 +13,7 @@
             <MudTd Class="mt-seg-col-check">
                 @* 批量选择框不触发行选中（行点击与勾选互不干扰） *@
                 <span @onclick:stopPropagation="true">
-                    <MudCheckBox @key="(context.Id, SelectedIds.Count)" T="bool" Value="SelectedIds.Contains(context.Id)" Disabled="Disabled"
+                    <MudCheckBox @key="context.Id" T="bool" Value="SelectedIds.Contains(context.Id)" Disabled="@(Disabled || SelectedIds.Count >= 200 && !SelectedIds.Contains(context.Id))"
                                  ValueChanged="value => OnToggle.InvokeAsync(context.Id)" aria-label="@L["SelectSegment", context.Order]" />
                 </span>
             </MudTd>
@@ -79,6 +79,26 @@
     [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
     /// <summary>增强阶段的规则等标记扩展。</summary>
     [Parameter] public RenderFragment<Segment>? Diagnostics { get; set; }
+
+    /// <summary>列表原位替换的版本号。</summary>
+    [Parameter] public int RowsVersion { get; set; }
+    /// <summary>规则快照变化时刷新诊断徽标。</summary>
+    [Parameter] public RuleCheckResponse? Rules { get; set; }
+    private (IReadOnlyList<Segment>, int, int, Guid?, bool, bool, RuleCheckResponse?) _previous;
+    private readonly HashSet<Guid> _previousSelection = [];
+    private bool _changed;
+
+    protected override void OnParametersSet()
+    {
+        var state = (Items, Items.Count, RowsVersion, CurrentId, Dirty, Disabled, Rules);
+        _changed = _previous != state || !_previousSelection.SetEquals(SelectedIds);
+        if (!_changed) return;
+        _previous = state;
+        _previousSelection.Clear();
+        _previousSelection.UnionWith(SelectedIds);
+    }
+
+    protected override bool ShouldRender() => _changed;
 
     private string RowClass(Segment item, int index) => item.Id == CurrentId ? "mt-seg-row-current" : string.Empty;
 

@@ -17,3 +17,8 @@ nav {
     max-width: none;
     background: var(--mud-palette-background-gray);
 }
+
+nav ::deep .mud-nav-link, nav ::deep .memory { border-radius: var(--mud-default-borderradius); min-height: 44px; align-items: center; }
+nav ::deep .memory .mud-button-label { justify-content: flex-start; padding-inline-start: 20px; font-weight: 400; }
+nav ::deep .memory .mud-button-start-icon { margin-inline-end: 12px; color: var(--mud-palette-action-default); }
+.compact ::deep .mud-nav-link, .compact ::deep .memory .mud-button-label { justify-content: center; padding-inline: 4px; }

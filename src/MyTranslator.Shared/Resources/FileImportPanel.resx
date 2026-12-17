@@ -36,4 +36,5 @@
   <data name="Importing" xml:space="preserve"><value>正在上传并提取分段…</value></data>
   <data name="Append" xml:space="preserve"><value>追加文件</value></data>
   <data name="Replace" xml:space="preserve"><value>替换全部文件</value></data>
+  <data name="ReadFailed" xml:space="preserve"><value>文件读取失败，请重新选择。原先选中的文件仍保留。</value></data>
 </root>

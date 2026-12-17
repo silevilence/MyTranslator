@@ -3,12 +3,13 @@
 
 /* 批量勾选列收窄 */
 .mt-seg-list ::deep .mt-seg-col-check {
-    width: 48px;
+    width: 64px;
+    white-space: nowrap;
 }
 
 /* 当前行高亮：左侧主色条 + 浅底（颜色外另有行选中态由 Hover 补充，非纯色传达） */
 .mt-seg-list ::deep .mt-seg-row-current > td {
-    background-color: var(--mud-palette-action-hover);
+    background-color: color-mix(in srgb, var(--mud-palette-primary) 9%, var(--mud-palette-surface));
 }
 
 .mt-seg-list ::deep .mt-seg-row-current > td:first-child {

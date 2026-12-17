@@ -8,7 +8,7 @@
         .Where(part => part.Item is null).Sum(part => part.Text.EnumerateRunes().Count(r => !Rune.IsWhiteSpace(r)));
     <MudText Typo="Typo.body2" Class="mt-mono">@L["Time", Stamp(start), Stamp(end), seconds]</MudText>
     <MudText Typo="Typo.caption">@L["Rate", count, count / seconds]</MudText>
-    @if (count / seconds > 15) { <MudText Color="Color.Warning">@L["Fast"]</MudText> }
+    @if (count / seconds > 15) { <MudText><MudIcon Icon="@Icons.Material.Filled.Speed" Size="Size.Small" />@L["Fast"]</MudText> }
 }
 else { <MudText Typo="Typo.caption">@L["Unknown"]</MudText> }
 

@@ -103,6 +103,9 @@
     [Parameter]
     public EventCallback<TaskSummary> OnApplied { get; set; }
 
+    /// <summary>应用期间锁定同一任务的编辑入口。</summary>
+    [Parameter] public EventCallback<(Guid Task, bool Active)> OnApplying { get; set; }
+
     private Task<SegmentPage> LoadPreviewSegmentsAsync(string? cursor, CancellationToken cancellationToken)
     {
         var preview = _preview ?? throw new InvalidOperationException("预览不存在");
@@ -161,6 +164,7 @@
         }
 
         _applying = true;
+        await OnApplying.InvokeAsync((TaskId, true));
         try
         {
             var summary = await Import.ApplyReextractionAsync(
@@ -203,6 +207,7 @@
         finally
         {
             _applying = false;
+            await OnApplying.InvokeAsync((TaskId, false));
         }
     }
 

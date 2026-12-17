@@ -27,11 +27,12 @@ public class ApiClientTests
     [Theory]
     [InlineData(401)]
     [InlineData(503)]
+    [InlineData(200)]
     public async Task 登录校验失败不保存凭据也不触发强制跳转(int status)
     {
         var (client, js, nav, handler) = Create((HttpStatusCode)status, "http://localhost/login");
         var error = await Assert.ThrowsAsync<ApiErrorException>(() => client.LoginAsync("sk-test"));
-        Assert.Equal(status, error.StatusCode);
+        Assert.Equal(status == 200 ? 502 : status, error.StatusCode);
         Assert.Null(js.GetValue("mt.token"));
         Assert.Empty(nav.Navigations);
         var request = Assert.Single(handler.Requests);

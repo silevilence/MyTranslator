@@ -33,11 +33,20 @@ public class ApiClient
     public async Task LoginAsync(string token, string? baseUrl = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl?.TrimEnd('/')}/api/health");
-        if (token.Any(char.IsControl))
+        if (token.Any(ch => ch <= 32 || ch > 126))
             throw new ApiErrorException(401, null, null, null, string.Empty);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode) throw await ApiErrorException.FromResponseAsync(response);
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = document.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object || !root.TryGetProperty("status", out var status)
+                || status.ValueKind != System.Text.Json.JsonValueKind.String || status.GetString() != "healthy")
+                throw new System.Text.Json.JsonException();
+        }
+        catch (System.Text.Json.JsonException) { throw new ApiErrorException(502, null, null, null, string.Empty); }
         await _auth.LoginAsync(token);
     }
 

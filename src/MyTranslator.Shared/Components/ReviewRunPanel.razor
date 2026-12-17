@@ -281,10 +281,10 @@
     /// <summary>运行失效错误码（§2.4 重新提取级联删除旧运行）。</summary>
     protected override string RunNotFoundCode => "review_run_not_found";
 
-    protected override Task<(ReviewRun Run, int? RetryAfterSeconds)> GetRunAsync(Guid runId, CancellationToken cancellationToken)
+    protected override async Task<(ReviewRun Run, int? RetryAfterSeconds)> GetRunAsync(Guid runId, CancellationToken cancellationToken)
     {
-        return Runs.GetRunAsync(TaskId, runId, cancellationToken)
-            .ContinueWith(t => ((ReviewRun, int?))(t.Result.Run, t.Result.RetryAfterSeconds), cancellationToken);
+        var poll = await Runs.GetRunAsync(TaskId, runId, cancellationToken);
+        return (poll.Run, poll.RetryAfterSeconds);
     }
 
     protected override async Task<(IReadOnlyList<RunFailureItem> Items, string? NextCursor)> GetFailuresAsync(Guid runId, int limit, string? cursor)

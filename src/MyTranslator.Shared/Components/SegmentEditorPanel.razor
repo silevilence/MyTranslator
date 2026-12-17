@@ -2,7 +2,7 @@
 @inject IJSRuntime Js
 @inject IStringLocalizer<SegmentEditorPanel> L
 
-<div @ref="_panel" tabindex="-1" @onkeydown="OnKeyDown" @onkeydown:stopPropagation="true" class="mt-seg-panel">
+<div @ref="_panel" tabindex="-1" @onkeydown="OnKeyDown" @onkeydown:stopPropagation="true" class="mt-seg-panel @(Breakpoint is MudBlazor.Breakpoint.Xl or MudBlazor.Breakpoint.Xxl ? "wide" : null)">
     @if (Draft is null)
     {
         <EmptyState Icon="@Icons.Material.Filled.Translate" Title="@L["SelectFirst"]" />
@@ -99,6 +99,7 @@
 </div>
 
 @code {
+    [CascadingParameter] private MudBlazor.Breakpoint Breakpoint { get; set; }
     /// <summary>任务已应用明确且有效的语言对。</summary>
     [Parameter] public bool CanConfirm { get; set; }
     private bool _expanded;
@@ -171,7 +172,8 @@
 
     private async Task ChangeAsync(int index, string? text)
     {
-        Draft!.SetText(index, text);
+        if (Disabled || Draft is null) return;
+        Draft.SetText(index, text);
         await OnChange.InvokeAsync();
     }
 }

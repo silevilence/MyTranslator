@@ -17,4 +17,5 @@
   <data name="handled" xml:space="preserve"><value>已处理</value></data>
   <data name="keep" xml:space="preserve"><value>保留原译</value></data>
   <data name="undo" xml:space="preserve"><value>撤回</value></data>
+  <data name="Quantity" xml:space="preserve"><value>原文与已保存译文中的数字、金额或单位有差异，请核对。</value></data>
 </root>

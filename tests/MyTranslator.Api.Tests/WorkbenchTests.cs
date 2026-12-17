@@ -29,6 +29,14 @@ public sealed class WorkbenchTests
         Assert.Equal(0, preview.GetProperty("created").GetInt32());
         Assert.Equal(["ready", "duplicate", "conflict"], preview.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("status").GetString()));
         Assert.Equal(1, (await Exchange(data, true)).GetProperty("created").GetInt32());
+        if (!terms)
+        {
+            foreach (var phrase in new[] { "Ope", "打开" })
+            {
+                var page = await client.GetFromJsonAsync<JsonElement>($"/api/tm/entries?sourceLanguage=en&targetLanguage=zh&phrase=true&query={phrase}");
+                Assert.Single(page.GetProperty("items").EnumerateArray());
+            }
+        }
         var exported = (await Exchange(null)).GetProperty("content").GetString();
         var roundTrip = await Exchange(exported, true);
         Assert.Equal("打开", roundTrip.GetProperty("items")[0].GetProperty("target").GetString());
@@ -84,6 +92,22 @@ public sealed class WorkbenchTests
         (await client.PostAsJsonAsync(url, request)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url, request)).StatusCode);
         Assert.Equal("打开\n\n打开", await client.GetStringAsync($"/api/tasks/{id}/result"));
+    }
+
+    [Fact]
+    public async Task 当前段核对与导出前数量差异一致()
+    {
+        using var factory = new ApiFactory();
+        using var client = RuleCheckTests.CreateClient(factory);
+        var task = await RuleCheckTests.ImportAsync(client, "Pay $50");
+        var path = $"/api/tasks/{task}";
+        var segment = (await client.GetFromJsonAsync<JsonElement>($"{path}/segments")).GetProperty("items")[0].GetProperty("id").GetGuid();
+        var url = $"{path}/segments/{segment}";
+        (await client.PutAsJsonAsync(url, new { extractionRevision = 1, version = 1, targetText = "支付 5 美元", confirmationStatus = "translated" })).EnsureSuccessStatusCode();
+        var history = await client.GetFromJsonAsync<JsonElement>($"{url}/history?extractionRevision=1");
+        Assert.True(history.GetProperty("quantityDiffers").GetBoolean());
+        var check = await client.PostAsJsonAsync($"{path}/checks", new { extractionRevision = 1 });
+        Assert.Equal(1, (await check.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("counts").GetProperty("quantity").GetInt32());
     }
 
     [Fact]

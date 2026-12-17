@@ -9,6 +9,7 @@
     font-size: var(--mud-typography-caption-size);
     font-weight: 600;
     white-space: nowrap;
+    line-height: 1.5;
     border-radius: var(--mud-default-borderradius);
 }
 .high { background: var(--mud-palette-info); color: var(--mud-palette-info-text); }
