@@ -6,6 +6,20 @@ namespace MyTranslator.Api.Tests;
 
 public sealed class WorkbenchTests
 {
+    [Theory]
+    [InlineData("Pay $50", "支付 5 美元", true)]
+    [InlineData("Pay $50", "支付 50 欧元", true)]
+    [InlineData("Pay $1,250.00", "支付 １２５０ 美元", false)]
+    [InlineData("25%", "25", true)]
+    [InlineData("2 kg", "2000 克", false)]
+    [InlineData("2.5 km", "2500 米", false)]
+    [InlineData("1.250,25 €", "1250.25 欧元", false)]
+    public void 数量差异只供人工核对(string source, string target, bool expected)
+    {
+        var check = new MyTranslator.Api.Rules.QuantityCheck();
+        Assert.Equal(expected, check.Differs(source, target, "[]"));
+    }
+
     [Fact]
     public async Task 组合定位直接返回第二百零一段的上下文()
     {

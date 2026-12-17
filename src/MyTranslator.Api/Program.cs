@@ -35,6 +35,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<FileTaskService>();
 builder.Services.AddScoped<TaskListService>();
+builder.Services.AddSingleton<QuantityCheck>();
 builder.Services.AddScoped<WorkbenchService>();
 builder.Services.AddScoped<SegmentHistory>();
 builder.Services.AddScoped<AiConfigurationService>();

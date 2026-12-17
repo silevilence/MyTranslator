@@ -14,7 +14,7 @@ public sealed record LocateRequest(int ExtractionRevision, int Order = 0, int Di
 public sealed record SegmentWindow(int ExtractionRevision, int TotalCount, int MatchCount, int Position,
     int? Order, IReadOnlyList<SegmentResponse> Items);
 
-public sealed class WorkbenchService(AppDbContext db, RuleEngine rules)
+public sealed class WorkbenchService(AppDbContext db, RuleEngine rules, QuantityCheck quantities)
 {
     private async Task<TranslationTask> LoadAsync(Guid id, int revision, CancellationToken ct)
     {
@@ -51,7 +51,7 @@ public sealed class WorkbenchService(AppDbContext db, RuleEngine rules)
         var task = await LoadAsync(id, query.ExtractionRevision, ct);
         if (query.Direction is < -1 or > 1 || query.Status is not (null or "" or "unconfirmed" or "pending" or "translated" or "confirmed")
             || query.Severity is not (null or "" or "high" or "medium" or "low")
-            || query.Issue is not (null or "" or "failed" or "term" or "rule"))
+            || query.Issue is not (null or "" or "failed" or "term" or "rule" or "quantity"))
             throw new SegmentEditingException("invalid_search", 400);
 
         var set = db.TranslationSegments.AsNoTracking().Where(s => s.TaskId == id);
@@ -80,6 +80,7 @@ public sealed class WorkbenchService(AppDbContext db, RuleEngine rules)
             if (!string.IsNullOrEmpty(query.Target) && s.TargetText?.Contains(query.Target, StringComparison.OrdinalIgnoreCase) != true) return false;
             return query.Issue switch
             {
+                "quantity" => quantities.Differs(s.SourceText, s.TargetText, s.MarkupTableJson),
                 "failed" => failed.Contains(s.Id),
                 "rule" => rules.Evaluate(new(s.Id, s.SourceText, s.TargetText, s.MarkupTableJson,
                     FileTaskService.SegmentFileType(task, s.SourceFileName))).Count > 0,

@@ -12,3 +12,7 @@ POST /api/tasks/{id}/locate 为只读单处定位。正文 extractionRevision �
 
 GET /api/tasks/{id}/segments/{segmentId}/history?extractionRevision=1 返回 version、targetText、edits（version、targetText、action）与按运行时间倒序的 reviews（runId、version、targetText、state、comments）。state 取 processing、failed、unknown、modified、current，空数组表示未审核，成功且 comments 为空表示无意见。旧数据不推算版本。重审保存独立意见快照。分段 reviewComments 仍只读，原顺序与字段保留，新增 decision 可空。
 PUT 同前缀 /decision 接受 extractionRevision、version、runId、position（意见从零计）、decision（handled、keep、null 撤回）。只记录当前版针对该意见的个人选择，成功返回最新分段，不改译文、意见和确认状态。版本或意见替换返回 409 segment_version_conflict，非法值 400 invalid_decision。重审与重提取不继承选择。
+
+## 数量人工核对
+
+定位 issue=quantity 使用独立确定性检查。排除注册标记，比较规范化数字、币种、百分比及常用公制单位，差异仅为人工核对项，既不加入硬性违规也不阻断保存、翻译和导出。不推算汇率或不明确的换算。数量核对不调用 AI。
