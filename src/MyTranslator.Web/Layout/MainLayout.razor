@@ -5,12 +5,15 @@
 @inject AuthStateProvider Auth
 @inject NavigationManager Nav
 
+@using Microsoft.AspNetCore.Components.Sections
+@inject IJSRuntime Js
 <MudLayout>
-    <MudAppBar Elevation="1" Dense="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-                       OnClick="ToggleDrawer" aria-label="@Localizer["Menu"]" />
-        <MudText Typo="Typo.h6" Class="ms-2">@Localizer["AppTitle"]</MudText>
+    <MudAppBar Elevation="1" Dense="true" Color="Color.Surface">
+        <MudIcon Icon="@Icons.Material.Filled.Translate" Color="Color.Primary" />
+        <MudText Typo="Typo.h2" Class="ms-2 me-4">@Localizer["AppTitle"]</MudText>
+        <SectionOutlet SectionName="editor-actions" />
         <MudSpacer />
+        <SectionOutlet SectionName="task-language" />
         @if (!Theme.FollowSystem)
         {
             <MudButton OnClick="Theme.RestoreSystemAsync" Color="Color.Inherit">@Localizer["System"]</MudButton>
@@ -22,37 +25,46 @@
                        aria-label="@Localizer["Logout"]" />
     </MudAppBar>
 
-    <MudDrawer Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" Elevation="2">
+    <MudMainContent>
+        <div class="shell">
+            <nav class="@(Expanded ? "expanded" : "compact")">
+                <MudButton OnClick="ToggleDrawer" FullWidth="true" Size="Size.Small"
+                           StartIcon="@(Expanded ? Icons.Material.Filled.KeyboardDoubleArrowLeft : null)">
+                    @Localizer[Expanded ? "Collapse" : "Expand"]
+                </MudButton>
         <MudNavMenu>
-            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
-                @Localizer["NavHome"]
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@(Expanded ? Icons.Material.Filled.Home : null)">
+                @Localizer[Expanded ? "NavHome" : "Tasks"]
             </MudNavLink>
-            <MudNavLink Href="/tasks/import" Icon="@Icons.Material.Filled.Add">
-                @Localizer["NavTasks"]
+            <MudNavLink Href="/tasks/import" Icon="@(Expanded ? Icons.Material.Filled.Add : null)">
+                @Localizer[Expanded ? "NavTasks" : "New"]
             </MudNavLink>
-            <MudNavLink Href="/terms" Icon="@Icons.Material.Filled.MenuBook">
-                @Localizer["NavTerms"]
+            <MudNavLink Href="/terms" Icon="@(Expanded ? Icons.Material.Filled.MenuBook : null)">
+                @Localizer[Expanded ? "NavTerms" : "Terms"]
             </MudNavLink>
-            <MudNavLink Href="/tokens" Icon="@Icons.Material.Filled.Key">
-                @Localizer["NavTokens"]
+            <MudNavLink Href="/tokens" Icon="@(Expanded ? Icons.Material.Filled.Key : null)">
+                @Localizer[Expanded ? "NavTokens" : "Tokens"]
             </MudNavLink>
-            <MudNavLink Href="/settings" Icon="@Icons.Material.Filled.Settings">
+            <MudNavLink Href="/settings" Icon="@(Expanded ? Icons.Material.Filled.Settings : null)">
                 @Localizer["NavSettings"]
             </MudNavLink>
         </MudNavMenu>
-    </MudDrawer>
-
-    <MudMainContent>
-        <main class="mt-page">
-            @Body
-        </main>
+            </nav>
+            <main class="mt-page">@Body</main>
+        </div>
     </MudMainContent>
 </MudLayout>
 
 @code {
-    private bool _drawerOpen = true;
+    private bool Expanded = true;
+    protected override async Task OnInitializedAsync() =>
+        Expanded = await Js.InvokeAsync<bool>("mtStorage.navExpanded");
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+    private async Task ToggleDrawer()
+    {
+        Expanded = !Expanded;
+        await Js.InvokeVoidAsync("mtStorage.setItem", "mt.navigation", Expanded ? "1" : "0");
+    }
 
     private async Task ToggleThemeAsync() => await Theme.ToggleAsync();
 

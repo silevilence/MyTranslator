@@ -1,4 +1,5 @@
 @namespace MyTranslator.Shared.Components
+@using Microsoft.AspNetCore.Components.Sections
 @implements IAsyncDisposable
 @inject ImportExportService Import
 @inject SegmentEditingService Editing
@@ -11,22 +12,27 @@
 @inject IStringLocalizer<TranslationEditor> L
 
 <NavigationLock ConfirmExternalNavigation="IsDirty || _working && !_loading" OnBeforeInternalNavigation="BeforeNavigationAsync" />
-<div id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
+<SectionContent SectionName="editor-actions">
+    <MudButton Size="Size.Small" OnClick="ToggleListAsync">@L[_listCollapsed ? "OpenList" : "CloseList"]</MudButton>
+    <MudButton Size="Size.Small" OnClick="ToggleDetailAsync">@L[_detailCollapsed ? "OpenPanel" : "ClosePanel"]</MudButton>
+</SectionContent>
+<div class="mt-editor" id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     <div class="mt-editor-toolbar">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
+            @if (_selected.Count > 0)
+            {
             <MudButton OnClick="() => RunAsync(() => BatchAsync(true))" Disabled="Locked || !Language.CanConfirm || _selected.Count == 0 || MissingCount > 0"
                        Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.DoneAll">@L["BatchConfirm", _selected.Count]</MudButton>
             <MudButton OnClick="() => RunAsync(() => BatchAsync(false))" Disabled="Locked || _selected.Count == 0"
                        Variant="Variant.Outlined">@L["BatchUnconfirm"]</MudButton>
-            <MudButton OnClick="SelectLoaded" Disabled="Locked" Variant="Variant.Text">@L["SelectLoaded", Math.Min(_items.Count, SelectionLimit)]</MudButton>
+
             <MudButton OnClick="_selected.Clear" Disabled="Locked || _selected.Count == 0">@L["ClearSelection"]</MudButton>
+            }
+            <MudButton OnClick="SelectLoaded" Disabled="Locked" Size="Size.Small">@L["SelectLoaded", Math.Min(_items.Count, SelectionLimit)]</MudButton>
             <MudText Typo="Typo.caption" role="status">@L["Selection", _selected.Count, _items.Count, MissingCount, SelectionLimit]</MudText>
         </MudStack>
         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-editor-count" aria-live="polite">@L["Loaded", _items.Count, _total]</MudText>
-            <MudIconButton Icon="@Icons.Material.Filled.VerticalSplit" Color="Color.Default"
-                           Disabled="_working" OnClick="ToggleDetailAsync"
-                           aria-label="@(_detailCollapsed ? L["ShowDetail"] : L["HideDetail"])" />
             <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Default"
                            Disabled="_working || Busy" OnClick="DiscardAndRefreshAsync" aria-label="@L["Refresh"]" />
             <MudIconButton Icon="@Icons.Material.Filled.FactCheck" Color="Color.Default"
@@ -57,7 +63,7 @@
     else
     {
         <MudBreakpointProvider>
-            <EditorSplitArea Ratio="_splitRatio" DetailCollapsed="_detailCollapsed" OnSplitKeyDown="SplitKeyAsync">
+            <EditorSplitArea ListCollapsed="_listCollapsed" Ratio="_splitRatio" DetailCollapsed="_detailCollapsed" OnSplitKeyDown="SplitKeyAsync">
                 <ListContent>
                     <SegmentList Items="_items" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="Locked"
                                  OnSelect="SelectAsync" OnToggle="Toggle" OnKeyDown="ListKeyAsync">
@@ -71,7 +77,7 @@
                     }
                 </ListContent>
                 <DetailContent>
-                    <MudPaper Outlined="true" Elevation="0" Class="pa-3">
+                    <MudPaper Outlined="true" Elevation="0" Class="pa-3 mt-detail-card">
                         <SegmentEditorPanel @ref="_panel" CanConfirm="Language.CanConfirm" Draft="_draft" Disabled="Locked" OnChange="DraftChangedAsync"
                             SourceFileType="@FileFormatPresentation.ForSegment(FileType, SourceFiles, _draft?.Original)"
                             CanPrevious="@(_items.FindIndex(row => row.Id == _draft?.Original.Id) > 0)"
@@ -96,6 +102,12 @@
             </EditorSplitArea>
         </MudBreakpointProvider>
     }
+    <footer>
+        <MudText Typo="Typo.caption">@L["Position", _draft?.Original.Order ?? 0, _total]</MudText>
+        <MudText Typo="Typo.caption" role="status">@L[_error is not null ? "Failed" : IsDirty ? "Editing" : "Clean"]</MudText>
+        <MudSpacer />
+        <MudButton Size="Size.Small" OnClick="ShowHelpAsync">@L["Keys"]</MudButton>
+    </footer>
 </div>
 
 @code {
@@ -144,6 +156,15 @@
     private string? _nextCursor;
     private double _splitRatio = SplitLayout.DefaultRatio;
     private bool _detailCollapsed;
+    private bool _listCollapsed;
+
+    private Task ToggleListAsync()
+    {
+        _listCollapsed = !_listCollapsed;
+        if (_listCollapsed) _detailCollapsed = false;
+        _visibleSegment = null;
+        return PersistLayoutAsync();
+    }
     private bool _splitAttached;
     private Guid? _visibleSegment;
     private bool _refocusPanel;
@@ -185,6 +206,7 @@
             {
                 _splitRatio = ratio;
                 _detailCollapsed = collapsed;
+                _listCollapsed = !collapsed && await Js.InvokeAsync<string?>("mtStorage.getItem", "mt.listHidden") == "1";
             }
             // 列表未加载完成时分隔条不存在，initSplit 返回 false，待下次渲染重试
             _splitRef = DotNetObjectReference.Create(this);
@@ -205,6 +227,8 @@
     private Task ToggleDetailAsync()
     {
         _detailCollapsed = !_detailCollapsed;
+        if (_detailCollapsed) _listCollapsed = false;
+        _visibleSegment = null;
         return PersistLayoutAsync();
     }
 
@@ -226,7 +250,11 @@
         StateHasChanged();
     }
 
-    private Task PersistLayoutAsync() => EditorLayoutStore.SaveAsync(Js, _splitRatio, _detailCollapsed);
+    private async Task PersistLayoutAsync()
+    {
+        await EditorLayoutStore.SaveAsync(Js, _splitRatio, _detailCollapsed);
+        await Js.InvokeVoidAsync("mtStorage.setItem", "mt.listHidden", _listCollapsed ? "1" : "0");
+    }
 
     private async Task RunAsync(Func<Task> action)
     {

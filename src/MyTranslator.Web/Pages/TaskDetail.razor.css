@@ -31,21 +31,16 @@
     gap: 16px;
 }
 
-.mt-task-segments {
-    /* 编辑器自带虚拟化列表滚动；外层不能再裁切详情面板与操作工具条。 */
-    margin-top: 16px;
-    border: 1px solid var(--mud-palette-lines-inputs);
-    border-radius: 4px;
-}
 
-.mt-task-tm-languages {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 12px;
+.workbench { height: calc(100dvh - 84px); display: flex; flex-direction: column; position: relative; }
+.taskbar, .tool-header { display: flex; align-items: center; gap: 8px; padding-block: 4px; }
+.identity { min-width: 0; display: grid; }
+.file-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(32vw, 40ch); }
+.identity ::deep .file-name { width: fit-content; font: var(--mud-typography-h6-font-family); font-weight: 600; }
+.taskbar ::deep button { flex-shrink: 0; }
+.tool:not([hidden]) {
+    position: absolute; inset: 68px 0 auto auto; width: min(100%, 900px); max-height: calc(100% - 72px);
+    overflow: auto; padding: 0 16px 16px; background: var(--mud-palette-surface);
+    z-index: 8; box-shadow: var(--mud-elevation-8); border: 1px solid var(--mud-palette-lines-default);
 }
-
-.mt-task-tm-language-field {
-    width: 180px;
-}
+.tool-header { position: sticky; top: 0; background: var(--mud-palette-surface); z-index: 2; justify-content: space-between; }

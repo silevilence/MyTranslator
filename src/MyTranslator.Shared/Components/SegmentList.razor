@@ -2,7 +2,7 @@
 @inject IStringLocalizer<SegmentList> L
 
 <div class="mt-seg-list" tabindex="0" @onkeydown="OnKeyDown" aria-label="@L["List"]">
-    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" ItemSize="64" OverscanCount="5" Height="var(--mt-segment-list-height, 66vh)" FixedHeader="true"
+    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" ItemSize="64" OverscanCount="5" Height="100%" Class="mt-rows" FixedHeader="true"
               RowClassFunc="@RowClass" OnRowClick="RowClicked">
         <HeaderContent>
             <MudTh Class="mt-seg-col-check">@L["Select"]</MudTh>

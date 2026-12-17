@@ -27,4 +27,13 @@
   <data name="CopyDraft" xml:space="preserve"><value>复制草稿</value></data>
   <data name="Copied" xml:space="preserve"><value>已复制草稿</value></data>
   <data name="CopyFailed" xml:space="preserve"><value>复制失败，请手动复制。</value></data>
+  <data name="OpenList" xml:space="preserve"><value>展开列表</value></data>
+  <data name="CloseList" xml:space="preserve"><value>收起列表</value></data>
+  <data name="OpenPanel" xml:space="preserve"><value>展开详情</value></data>
+  <data name="ClosePanel" xml:space="preserve"><value>收起详情</value></data>
+  <data name="Position" xml:space="preserve"><value>当前分段 {0} / {1}</value></data>
+  <data name="Clean" xml:space="preserve"><value>无未保存更改</value></data>
+  <data name="Editing" xml:space="preserve"><value>● 未保存</value></data>
+  <data name="Failed" xml:space="preserve"><value>操作失败，请重试</value></data>
+  <data name="Keys" xml:space="preserve"><value>↑ ↓ 切换分段　Ctrl+S 保存　Ctrl+Enter 确认并下一段　全部快捷键</value></data>
 </root>

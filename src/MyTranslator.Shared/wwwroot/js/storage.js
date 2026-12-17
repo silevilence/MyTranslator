@@ -1,6 +1,10 @@
 // MyTranslator 共享前端本地存储（Token / 界面偏好）。
 // 由共享 RCL 提供，Web（WASM）与桌面端（MAUI Blazor Hybrid）均可直接引用。
 window.mtStorage = {
+    navExpanded() {
+        const saved = localStorage.getItem('mt.navigation');
+        return saved === null ? window.innerWidth >= 1280 : saved === '1';
+    },
     getToken: function () {
         return window.localStorage.getItem('mt.token');
     },

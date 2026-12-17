@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Sections
 @page "/tasks/{TaskId:guid}"
 @attribute [Authorize]
 @using MyTranslator.Shared.Models
@@ -22,144 +23,173 @@
 }
 else if (_summary is not null)
 {
+    <SectionContent SectionName="task-language">
     <MudButton OnClick="ChooseLanguageAsync" StartIcon="@Icons.Material.Filled.Translate" Disabled="_choosingLanguage">
         @Localizer["Language"] @(_tmLanguage.CanRun ? $"{_tmLanguage.SourceLanguage ?? Localizer["Auto"]} → {_tmLanguage.TargetLanguage}" : Localizer["Unset"])
     </MudButton>
-    <MudText Typo="Typo.h1">@(_summary.Source?.FileName ?? Localizer["Title"])</MudText>
-    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
-        <code class="mt-mono">@_summary.TaskId</code>
-    </MudText>
-
-    <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-        <div class="mt-task-header">
-            <div class="mt-task-header-left">
-                <TaskStatusBadge Status="@_summary.Status" />
-                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="ms-2">
-                    @Localizer["Revision", _summary.ExtractionRevision]
-                </MudText>
-                <MudButton Href="@($"tasks/{TaskId}#task-segments")" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.EditNote" Class="ms-2">@Localizer["JumpToEditor"]</MudButton>
-            </div>
-            <div class="mt-task-export">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Download"
-                           Disabled="_exporting || !CanExport"
-                           OnClick="ExportAsync">
-                    @if (_exporting)
-                    {
-                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
-                    }
-                    @Localizer[_exporting ? "Exporting" : _summary.FileType switch { "srt" => "ExportSrt", "vtt" => "ExportVtt", "bundle" => "ExportZip", _ => "Export" }]
+    </SectionContent>
+    <section class="workbench" @onkeydown="CloseOnEscape">
+        <div class="taskbar">
+            <div class="identity">
+                <MudButton OnClick='() => Toggle("File")' StartIcon="@Icons.Material.Filled.Description"
+                           EndIcon="@Icons.Material.Filled.ExpandMore" Class="file-name" title="@GetSourceDisplay()">
+                    <span class="file-label">@GetSourceDisplay()</span>
                 </MudButton>
-                <div role="status" aria-live="polite" class="mt-task-export-hint">
-                    <MudText Typo="Typo.caption">@Localizer[ExportHintKey]</MudText>
-                </div>
-                @if (_exportError is not null)
+                @if (_summary.Progress is { } progress)
                 {
-                    <ErrorBanner Message="@_exportError" OnRetry="ExportAsync" />
+                    <MudText Typo="Typo.caption" Class="ms-2">@Localizer["Progress", progress.CompletedSegments, progress.TotalSegments, progress.ConfirmedSegments]</MudText>
                 }
             </div>
-        </div>
-
-        <MudDivider Class="my-4" />
-        @if (_summary.Progress is { } progress) { <ProgressBoard Status="@_summary.Status" Progress="progress" /> }
-
-        @if (_summary.Files is { Count: > 0 } files)
-        {
-            <MudText Typo="Typo.body2">@Localizer["FilesCount", files.Count]</MudText>
-            <MudExpansionPanels Elevation="0"><MudExpansionPanel Text="@Localizer["FilesList"]">
-                @foreach (var file in files) { <MudText Typo="Typo.body2">@file.FileName</MudText> }
-            </MudExpansionPanel></MudExpansionPanels>
-        }
-        <div class="mt-task-meta">
-            <div>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["SourceSection"]</MudText>
-                <MudText Typo="Typo.body1">@GetSourceDisplay()</MudText>
-                @if (_summary.Source?.FinalUrl is not null)
-                {
-                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
-                        @Localizer["FinalUrl"]<span class="ms-1">@_summary.Source.FinalUrl</span>
-                    </MudText>
-                }
-            </div>
-            <div>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["FileType"]</MudText>
-                <MudText Typo="Typo.body1">@Localizer[_summary.FileType switch { "txt" => "Format_txt", "markdown" => "Format_markdown", "html" => "Format_html", "epub" => "Format_epub", "srt" => "Format_srt", "vtt" => "Format_vtt", "bundle" => "Format_bundle", _ => "Format_unknown" }]</MudText>
-            </div>
-            <div>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["Encoding"]</MudText>
-                <MudText Typo="Typo.body1">@(_summary.OriginalEncoding ?? Localizer["EncodingUnknown"])</MudText>
-            </div>
-            <div>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["ByteLength"]</MudText>
-                <MudText Typo="Typo.body1">@FormatBytes(_summary.Source?.ByteLength)</MudText>
-            </div>
-            <div>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["Counts"]</MudText>
-                <MudText Typo="Typo.body1">
-                    @Localizer["CountsSegments", _summary.Counts?.Segments ?? 0]、
-                    @Localizer["CountsProtected", _summary.Counts?.ProtectedBlocks ?? 0]、
-                    @Localizer["CountsChapters", _summary.Counts?.Chapters ?? 0]
-                </MudText>
-            </div>
-            @if (_summary.Segmentation is { } segmentation)
+            <MudSpacer />
+            @foreach (var action in Actions)
             {
-                <div>
-                    <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["SegmentationSection"]</MudText>
-                    <MudText Typo="Typo.body1">@GetSegmentationDisplay(segmentation)</MudText>
-                </div>
+                <MudButton Size="Size.Small" Color="@(action.Name == "Delivery" ? Color.Primary : Color.Default)"
+                           Variant="@(_tool == action.Name || action.Name == "Delivery" ? Variant.Filled : Variant.Outlined)"
+                           StartIcon="@action.Icon" OnClick="() => Toggle(action.Name)" aria-expanded="@(_tool == action.Name)">
+                    @Localizer[action.Name]
+                </MudButton>
             }
         </div>
-    </MudPaper>
-
-    <TaskReferencePanel @key="TaskId" TaskId="TaskId"
-                        Disabled="_translationRunActive || _reviewRunActive || _editorDirty"
-                        OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
-
-    <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-        <TranslationRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
-                             TaskId="TaskId"
-                             ExtractionRevision="_summary.ExtractionRevision"
-                             ExternalBusy="_reviewRunActive || _editorDirty || _referenceBlocked"
-                             OnActivityChanged="OnTranslationActivityChangedAsync"
-                             OnTranslationsCommitted="OnTranslationsCommittedAsync"
-                             OnTaskStateChanged="OnRunTaskStateChangedAsync" />
-    </MudPaper>
-
-    <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-        <ReviewRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
-                        TaskId="TaskId"
-                        ExtractionRevision="_summary.ExtractionRevision"
-                        ExternalBusy="_translationRunActive || _editorDirty || _referenceBlocked"
-                        OnActivityChanged="OnReviewActivityChangedAsync"
-                        OnCommentsCommitted="OnReviewCommentsCommittedAsync"
-                        OnRunStateChanged="OnRunReviewStateChangedAsync" />
-    </MudPaper>
-
-    <section id="task-segments" class="mt-task-editor-section" aria-label="@Localizer["SegmentsTitle"]">
-    <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-        <MudText Typo="Typo.h2">@Localizer["SegmentsTitle"]</MudText>
-        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">@Localizer["SegmentsHint"]</MudText>
-
-        <div class="mt-task-segments">
+        <section class="tool" hidden="@(_tool is null)">
+            <div class="tool-header">
+                <MudText Typo="Typo.h2">@Localizer[_tool ?? "Title"]</MudText>
+                <MudButton OnClick="CloseTool" EndIcon="@Icons.Material.Filled.Close">@Localizer["CloseTool"]</MudButton>
+            </div>
+            <div hidden="@(_tool != "File")">
+                <MudText Typo="Typo.h1">@(_summary.Source?.FileName ?? Localizer["Title"])</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
+                    <code class="mt-mono">@_summary.TaskId</code>
+                </MudText>
+                <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
+                    <div class="mt-task-header">
+                        <div class="mt-task-header-left">
+                            <TaskStatusBadge Status="@_summary.Status" />
+                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="ms-2">
+                                @Localizer["Revision", _summary.ExtractionRevision]
+                            </MudText>
+                        </div>
+                    </div>
+                    <MudDivider Class="my-4" />
+                    @if (_summary.Progress is { } progress) { <ProgressBoard Status="@_summary.Status" Progress="progress" /> }
+                    @if (_summary.Files is { Count: > 0 } files)
+                    {
+                        <MudText Typo="Typo.body2">@Localizer["FilesCount", files.Count]</MudText>
+                        <MudExpansionPanels Elevation="0"><MudExpansionPanel Text="@Localizer["FilesList"]">
+                            @foreach (var file in files) { <MudText Typo="Typo.body2">@file.FileName</MudText> }
+                        </MudExpansionPanel></MudExpansionPanels>
+                    }
+                    <div class="mt-task-meta">
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["SourceSection"]</MudText>
+                            <MudText Typo="Typo.body1">@GetSourceDisplay()</MudText>
+                            @if (_summary.Source?.FinalUrl is not null)
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
+                                    @Localizer["FinalUrl"]<span class="ms-1">@_summary.Source.FinalUrl</span>
+                                </MudText>
+                            }
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["FileType"]</MudText>
+                            <MudText Typo="Typo.body1">@Localizer[_summary.FileType switch { "txt" => "Format_txt", "markdown" => "Format_markdown", "html" => "Format_html", "epub" => "Format_epub", "srt" => "Format_srt", "vtt" => "Format_vtt", "bundle" => "Format_bundle", _ => "Format_unknown" }]</MudText>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["Encoding"]</MudText>
+                            <MudText Typo="Typo.body1">@(_summary.OriginalEncoding ?? Localizer["EncodingUnknown"])</MudText>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["ByteLength"]</MudText>
+                            <MudText Typo="Typo.body1">@FormatBytes(_summary.Source?.ByteLength)</MudText>
+                        </div>
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["Counts"]</MudText>
+                            <MudText Typo="Typo.body1">
+                                @Localizer["CountsSegments", _summary.Counts?.Segments ?? 0]、
+                                @Localizer["CountsProtected", _summary.Counts?.ProtectedBlocks ?? 0]、
+                                @Localizer["CountsChapters", _summary.Counts?.Chapters ?? 0]
+                            </MudText>
+                        </div>
+                        @if (_summary.Segmentation is { } segmentation)
+                        {
+                            <div>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["SegmentationSection"]</MudText>
+                                <MudText Typo="Typo.body1">@GetSegmentationDisplay(segmentation)</MudText>
+                            </div>
+                        }
+                    </div>
+                </MudPaper>
+                @if (_summary.Capabilities?.CanReextract == true && !_editorDirty && !_translationRunActive && !_reviewRunActive)
+                {
+                    <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
+                        <ReextractionPanel TaskId="@TaskId" OnApplied="OnReextractionApplied" />
+                    </MudPaper>
+                }
+            </div>
+            <div hidden="@(_tool != "Translate")">
+                    <TranslationRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                                         TaskId="TaskId"
+                                         ExtractionRevision="_summary.ExtractionRevision"
+                                         ExternalBusy="_reviewRunActive || _editorDirty || _referenceBlocked"
+                                         OnActivityChanged="OnTranslationActivityChangedAsync"
+                                         OnTranslationsCommitted="OnTranslationsCommittedAsync"
+                                         OnTaskStateChanged="OnRunTaskStateChangedAsync" />
+            </div>
+            <div hidden="@(_tool != "Review")">
+                    <ReviewRunPanel Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                                    TaskId="TaskId"
+                                    ExtractionRevision="_summary.ExtractionRevision"
+                                    ExternalBusy="_translationRunActive || _editorDirty || _referenceBlocked"
+                                    OnActivityChanged="OnReviewActivityChangedAsync"
+                                    OnCommentsCommitted="OnReviewCommentsCommittedAsync"
+                                    OnRunStateChanged="OnRunReviewStateChangedAsync" />
+            </div>
+            <div hidden="@(_tool != "Reference")">
+                <TaskReferencePanel @key="TaskId" TaskId="TaskId"
+                                    Disabled="_translationRunActive || _reviewRunActive || _editorDirty"
+                                    OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
+            </div>
+            <div hidden="@(_tool != "Delivery")">
+                        <div class="mt-task-export">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Download"
+                                       Disabled="_exporting || !CanExport"
+                                       OnClick="ExportAsync">
+                                @if (_exporting)
+                                {
+                                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                                }
+                                @Localizer[_exporting ? "Exporting" : _summary.FileType switch { "srt" => "ExportSrt", "vtt" => "ExportVtt", "bundle" => "ExportZip", _ => "Export" }]
+                            </MudButton>
+                            <div role="status" aria-live="polite" class="mt-task-export-hint">
+                                <MudText Typo="Typo.caption">@Localizer[ExportHintKey]</MudText>
+                            </div>
+                            @if (_exportError is not null)
+                            {
+                                <ErrorBanner Message="@_exportError" OnRetry="ExportAsync" />
+                            }
+                        </div>
+            </div>
+        </section>
             <TranslationEditor @ref="_segmentList" @key="(TaskId, _segmentsKey, _summary.ExtractionRevision)"
                                TaskId="TaskId" ExtractionRevision="_summary.ExtractionRevision"
                                FileType="@_summary.FileType" SourceFiles="_summary.Files"
-                               Language="EffectiveLanguage" Busy="_translationRunActive || _reviewRunActive || _referenceBlocked"
+                               Language="EffectiveLanguage" Busy="_translationRunActive || _reviewRunActive"
                                OnSaved="LoadAsync" OnRevisionChanged="OnSegmentsRevisionChanged"
                                OnDirtyChanged="dirty => _editorDirty = dirty" />
-        </div>
-    </MudPaper>
     </section>
-
-    @if (_summary.Capabilities?.CanReextract == true && !_editorDirty && !_translationRunActive && !_reviewRunActive)
-    {
-        <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-            <ReextractionPanel TaskId="@TaskId" OnApplied="OnReextractionApplied" />
-        </MudPaper>
-    }
 }
 
 @code {
+    private static readonly (string Name, string Icon)[] Actions =
+    [
+        ("Translate", Icons.Material.Filled.Translate), ("Review", Icons.Material.Filled.FactCheck),
+        ("Reference", Icons.Material.Filled.MenuBook), ("Delivery", Icons.Material.Filled.Download)
+    ];
+    private string? _tool;
+    private void Toggle(string action) => _tool = _tool == action ? null : action;
+    private void CloseTool() => _tool = null;
+    private void CloseOnEscape(KeyboardEventArgs args) { if (args.Key == "Escape") CloseTool(); }
+
     private TaskSummary? _summary;
     private string? _loadError;
     private bool _exporting;
@@ -172,8 +202,7 @@ else if (_summary is not null)
     private bool _referenceBlocked = true;
     private Task OnReferenceSavedAsync()
     {
-        _segmentsKey++;
-        return Task.CompletedTask;
+        return _segmentList?.RefreshAsync() ?? Task.CompletedTask;
     }
     private Guid? _loadedTaskId;
 
@@ -198,6 +227,7 @@ else if (_summary is not null)
         if (_loadedTaskId == TaskId) return;
         var requestedTaskId = TaskId;
         _loadedTaskId = TaskId;
+        _tool = null;
         _summary = null;
         _exportError = null;
         _editorDirty = false;

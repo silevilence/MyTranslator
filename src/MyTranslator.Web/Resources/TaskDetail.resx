@@ -159,4 +159,11 @@
   <data name="Language" xml:space="preserve"><value>任务语言</value></data>
   <data name="Auto" xml:space="preserve"><value>自动识别</value></data>
   <data name="Unset" xml:space="preserve"><value>待设置</value></data>
+  <data name="File" xml:space="preserve"><value>文件信息与提取范围</value></data>
+  <data name="Translate" xml:space="preserve"><value>AI 翻译</value></data>
+  <data name="Review" xml:space="preserve"><value>AI 审核</value></data>
+  <data name="Reference" xml:space="preserve"><value>参考资料</value></data>
+  <data name="Delivery" xml:space="preserve"><value>导出前核对</value></data>
+  <data name="CloseTool" xml:space="preserve"><value>收起</value></data>
+  <data name="Progress" xml:space="preserve"><value>已翻译 {0}/{1}　已确认 {2}</value></data>
 </root>

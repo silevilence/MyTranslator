@@ -3,7 +3,7 @@
 /* 侧栏分栏：列表列宽由 --mt-split 驱动，拖拽/键盘在 JS 与宿主组件侧更新该变量 */
 .mt-split {
     display: grid;
-    height: clamp(480px, 76dvh, 1000px);
+    flex: 1; min-height: 0;
     grid-template-columns: minmax(0, var(--mt-split, 50%)) 24px minmax(0, 1fr);
 }
 
@@ -50,8 +50,8 @@
 .mt-split-stacked {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 12px;
-    grid-template-rows: minmax(140px, 0.35fr) minmax(260px, 0.65fr);
-    --mt-segment-list-height: 24vh;
+    grid-template-rows: minmax(96px, 0.27fr) minmax(300px, 0.73fr);
+
 }
 
 .mt-split-stacked .mt-split-divider {
@@ -61,7 +61,7 @@
 /* 折叠详情列：仅列表占满整行 */
 .mt-split-collapsed {
     grid-template-rows: minmax(0, 1fr);
-    --mt-segment-list-height: 66vh;
+
     grid-template-columns: minmax(0, 1fr);
 }
 
@@ -69,3 +69,7 @@
 .mt-split-collapsed .mt-split-detail {
     display: none;
 }
+
+.mt-split-list { display: flex; flex-direction: column; background: var(--mud-palette-surface); }
+.detail-only { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.detail-only .mt-split-list, .detail-only .mt-split-divider { display: none; }

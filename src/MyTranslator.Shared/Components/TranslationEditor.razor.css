@@ -7,7 +7,7 @@
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
-    margin: 12px 0;
+    padding: 4px 8px; background: var(--mud-palette-surface);
 }
 
 .mt-editor-toolbar ::deep .mt-editor-toolbar-group {
@@ -22,3 +22,8 @@
 .mt-split-load-more {
     margin-top: 8px;
 }
+
+.mt-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+footer { display: flex; gap: 16px; align-items: center; padding-inline: 8px; background: var(--mud-palette-surface); }
+.mt-editor-toolbar ::deep .mt-editor-toolbar-group { flex-wrap: wrap; }
+.mt-editor ::deep .mt-detail-card { height: 100%; }

@@ -9,12 +9,8 @@
     }
     else
     {
+        <div class="edit-area">
         <div class="mt-seg-navigation">
-            <MudButton OnClick="OnPrevious" Disabled="Disabled || !CanPrevious" Size="Size.Small" StartIcon="@Icons.Material.Filled.ChevronLeft">@L["Previous"]</MudButton>
-            <MudButton OnClick="OnNext" Disabled="Disabled || !CanNext" Size="Size.Small" EndIcon="@Icons.Material.Filled.ChevronRight">@L["Next"]</MudButton>
-            <MudButton OnClick="OnConfirmNext" Disabled="Disabled || !CanConfirm || Draft.TargetText is null" Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.DoneAll">@L["ConfirmNext"]</MudButton>
-            <MudText Typo="Typo.caption">@L["AutoSaveHint"]</MudText>
-        </div>
         <div class="mt-seg-head">
             <MudText Typo="Typo.h2" Class="mt-seg-head-title">
                 @L["Segment", Draft.Original.Order] @if (Draft.IsDirty) { <span class="mt-seg-dirty" aria-label="@L["Dirty"]">●</span> }
@@ -24,6 +20,10 @@
                      Icon="@(Draft.Original.ConfirmationStatus == "confirmed" ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Pending)">
                 @L[Draft.Original.ConfirmationStatus ?? "pending"]
             </MudChip>
+        </div>
+
+            <MudButton OnClick="OnPrevious" Disabled="Disabled || !CanPrevious" Size="Size.Small" StartIcon="@Icons.Material.Filled.ChevronLeft">@L["Previous"]</MudButton>
+            <MudButton OnClick="OnNext" Disabled="Disabled || !CanNext" Size="Size.Small" EndIcon="@Icons.Material.Filled.ChevronRight">@L["Next"]</MudButton>
         </div>
         @if (Draft.Original.SourceFileName is { } fileName)
         {
@@ -82,9 +82,13 @@
                        Variant="Variant.Outlined">@L["Unconfirm"]</MudButton>
             <MudButton OnClick="OnClear" Disabled="Disabled || Draft.TargetText is null" Variant="Variant.Text" Color="Color.Error"
                        StartIcon="@Icons.Material.Filled.DeleteOutline">@L["Clear"]</MudButton>
+            <MudButton OnClick="OnConfirmNext" Disabled="Disabled || !CanConfirm || Draft.TargetText is null" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.DoneAll">@L["ConfirmNext"]</MudButton>
         </MudStack>
+        </div>
+        <div class="reference-area">
         <ReviewPanel Comments="Draft.Original.ReviewComments" />
         @if (References is not null) { @References(Draft.Original) }
+        </div>
     }
 </div>
 

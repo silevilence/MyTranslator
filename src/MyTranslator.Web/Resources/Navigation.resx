@@ -19,7 +19,7 @@
     <value>打开导航菜单</value>
   </data>
   <data name="NavHome" xml:space="preserve">
-    <value>主页</value>
+    <value>我的任务</value>
   </data>
   <data name="NavTasks" xml:space="preserve">
     <value>新建任务</value>
@@ -43,4 +43,10 @@
     <value>退出登录</value>
   </data>
   <data name="System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Collapse" xml:space="preserve"><value>收起导航</value></data>
+  <data name="Expand" xml:space="preserve"><value>展开导航</value></data>
+  <data name="Tasks" xml:space="preserve"><value>任务</value></data>
+  <data name="New" xml:space="preserve"><value>新建</value></data>
+  <data name="Terms" xml:space="preserve"><value>术语</value></data>
+  <data name="Tokens" xml:space="preserve"><value>Token</value></data>
 </root>

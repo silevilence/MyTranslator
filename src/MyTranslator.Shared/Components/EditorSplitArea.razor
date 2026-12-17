@@ -28,13 +28,15 @@
     /// <summary>分隔条键盘事件（左右方向键调比例），宿主负责夹取与持久化。</summary>
     [Parameter] public EventCallback<KeyboardEventArgs> OnSplitKeyDown { get; set; }
 
+    /// <summary>收起列表时详情占满工作区。</summary>
+    [Parameter] public bool ListCollapsed { get; set; }
     private string ContainerClass
     {
         get
         {
             var stacked = SplitLayout.IsStacked(Breakpoint) ? " mt-split-stacked" : string.Empty;
             var collapsed = DetailCollapsed ? " mt-split-collapsed" : string.Empty;
-            return "mt-split" + stacked + collapsed;
+            return "mt-split" + stacked + collapsed + (ListCollapsed ? " detail-only" : "");
         }
     }
 
