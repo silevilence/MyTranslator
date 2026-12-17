@@ -16,3 +16,7 @@ PUT 同前缀 /decision 接受 extractionRevision、version、runId、position�
 ## 数量人工核对
 
 定位 issue=quantity 使用独立确定性检查。排除注册标记，比较规范化数字、币种、百分比及常用公制单位，差异仅为人工核对项，既不加入硬性违规也不阻断保存、翻译和导出。不推算汇率或不明确的换算。数量核对不调用 AI。
+
+## 全任务核对
+
+POST /api/tasks/{id}/checks 接受 extractionRevision 和可选明确语言对。一次数据库快照内复用规则、术语、数量和 TM 匹配。返回 extractionRevision、checkedAt、totalCount、affectedSegments（去重段数）、itemCount、counts（按类别）、coverage（各类 status 和 checkedSegments）、items（order、version、kind）。类别为 missing、rule、quantity、term、tm、high、medium、low、failed。缺译单列，不重复算作规则。处理过的意见移出待办。coverage 状态 completed、not_run、partial、processing、failed、stale、unknown，缺少语言不检查术语及 TM。任一接口故障显示失败，不以零替代。统计对应调用瞬间，保存、重审、重新提取后需重读。

@@ -21,6 +21,20 @@ public sealed class WorkbenchTests
     }
 
     [Fact]
+    public async Task 未审核和缺译分开统计()
+    {
+        using var factory = new ApiFactory();
+        using var client = RuleCheckTests.CreateClient(factory);
+        var task = await RuleCheckTests.ImportAsync(client, "Pay $50");
+        var response = await client.PostAsJsonAsync($"/api/tasks/{task}/checks", new { extractionRevision = 1 });
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("not_run", result.GetProperty("coverage").GetProperty("review").GetProperty("status").GetString());
+        Assert.Equal(1, result.GetProperty("itemCount").GetInt32());
+        Assert.Equal(1, result.GetProperty("counts").GetProperty("missing").GetInt32());
+    }
+
+    [Fact]
     public async Task 组合定位直接返回第二百零一段的上下文()
     {
         using var factory = new ApiFactory();

@@ -238,6 +238,17 @@ public sealed class TranslationMemoryService(AppDbContext database)
                 entry.SourceLanguage == sourceLanguage &&
                 entry.TargetLanguage == targetLanguage)
             .ToListAsync(cancellationToken);
+        return CompareEntries(entries, sourceText, targetText, sourceLanguage, targetLanguage, limit, markupTableJson, binding);
+    }
+
+    internal static bool HasWarning(IReadOnlyList<TranslationMemoryEntry> entries, TranslationSegment segment,
+        string source, string target) => CompareEntries(entries, segment.SourceText, segment.TargetText,
+            source, target, 1, segment.MarkupTableJson, null).DifferenceWarning.HasWarning;
+
+    private static TranslationMemoryComparisonResponse CompareEntries(IReadOnlyList<TranslationMemoryEntry> entries,
+        string sourceText, string? targetText, string sourceLanguage, string targetLanguage, int limit,
+        string markupTableJson, SegmentBinding? binding)
+    {
         var matches = OrderScoredEntries(entries.Select(entry => new ScoredEntry(
                 entry,
                 TranslationMemoryText.Similarity(

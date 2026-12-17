@@ -14,7 +14,7 @@ public sealed record LocateRequest(int ExtractionRevision, int Order = 0, int Di
 public sealed record SegmentWindow(int ExtractionRevision, int TotalCount, int MatchCount, int Position,
     int? Order, IReadOnlyList<SegmentResponse> Items);
 
-public sealed class WorkbenchService(AppDbContext db, RuleEngine rules, QuantityCheck quantities)
+public sealed partial class WorkbenchService(AppDbContext db, RuleEngine rules, QuantityCheck quantities)
 {
     private async Task<TranslationTask> LoadAsync(Guid id, int revision, CancellationToken ct)
     {
@@ -113,6 +113,8 @@ public static class WorkbenchEndpoints
             SegmentHistory history, CancellationToken ct) => history.ReadAsync(id, segmentId, extractionRevision, ct));
         app.MapPut("/api/tasks/{id:guid}/segments/{segmentId:guid}/decision", (Guid id, Guid segmentId, DecisionRequest request,
             SegmentHistory history, CancellationToken ct) => history.DecideAsync(id, segmentId, request, ct));
+        app.MapPost("/api/tasks/{id:guid}/checks", (Guid id, CheckRequest request, WorkbenchService service, CancellationToken ct)
+            => service.CheckAsync(id, request, ct));
         app.MapPost("/api/tasks/{id:guid}/locate", (Guid id, LocateRequest query, WorkbenchService service, CancellationToken ct)
             => service.LocateAsync(id, query, ct));
     }

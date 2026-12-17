@@ -118,6 +118,11 @@ public sealed class ReviewApiTests
         var path = $"/api/tasks/{taskId}/segments/{row.GetProperty("id").GetGuid()}";
         var history = await client.GetFromJsonAsync<JsonElement>($"{path}/history?extractionRevision=1");
         Assert.Equal("current", history.GetProperty("reviews")[0].GetProperty("state").GetString());
+        var checks = await client.PostAsJsonAsync($"/api/tasks/{taskId}/checks", new { extractionRevision = 1 });
+        checks.EnsureSuccessStatusCode();
+        var summary = await checks.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, summary.GetProperty("affectedSegments").GetInt32());
+        Assert.Equal(1, summary.GetProperty("counts").GetProperty("high").GetInt32());
         var decision = await client.PutAsJsonAsync($"{path}/decision", new
         {
             extractionRevision = 1, version = row.GetProperty("version").GetInt32(),
