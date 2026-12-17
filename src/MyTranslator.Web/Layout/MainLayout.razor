@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @using MyTranslator.Shared.Services
 @inject IStringLocalizer<Navigation> Localizer
+@inject IDialogService Dialogs
 @inject ThemeService Theme
 @inject AuthStateProvider Auth
 @inject NavigationManager Nav
@@ -42,6 +43,9 @@
             <MudNavLink Href="/terms" Icon="@(Expanded ? Icons.Material.Filled.MenuBook : null)">
                 @Localizer[Expanded ? "NavTerms" : "Terms"]
             </MudNavLink>
+            <MudNavLink OnClick="OpenMemoryAsync" Icon="@(Expanded ? Icons.Material.Filled.History : null)">
+                @Localizer[Expanded ? "Memory" : "ShortMemory"]
+            </MudNavLink>
             <MudNavLink Href="/tokens" Icon="@(Expanded ? Icons.Material.Filled.Key : null)">
                 @Localizer[Expanded ? "NavTokens" : "Tokens"]
             </MudNavLink>
@@ -65,6 +69,9 @@
         Expanded = !Expanded;
         await Js.InvokeVoidAsync("mtStorage.setItem", "mt.navigation", Expanded ? "1" : "0");
     }
+
+    private Task OpenMemoryAsync() => Dialogs.ShowAsync<MemoryDialog>(Localizer["Memory"],
+        new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
 
     private async Task ToggleThemeAsync() => await Theme.ToggleAsync();
 

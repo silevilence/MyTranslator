@@ -49,4 +49,6 @@
   <data name="New" xml:space="preserve"><value>新建</value></data>
   <data name="Terms" xml:space="preserve"><value>术语</value></data>
   <data name="Tokens" xml:space="preserve"><value>Token</value></data>
+  <data name="Memory" xml:space="preserve"><value>翻译记忆库</value></data>
+  <data name="ShortMemory" xml:space="preserve"><value>记忆</value></data>
 </root>

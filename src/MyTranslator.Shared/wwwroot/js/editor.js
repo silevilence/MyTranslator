@@ -1,5 +1,14 @@
 // Browser-only event cancellation; shortcut actions and draft logic remain in Blazor/C#.
 window.mtEditor = {
+    selection() {
+        const field = document.activeElement;
+        return field?.matches('input,textarea') && field.selectionStart !== null
+            ? field.value.slice(field.selectionStart, field.selectionEnd) : window.getSelection().toString();
+    },
+    caret(panel, index) {
+        const field = panel.querySelectorAll('.gap-input textarea:not([aria-hidden="true"]),.gap-input input')[index];
+        return field ? [field.selectionStart, field.selectionEnd] : [];
+    },
     focusGap(panel) {
         const field = panel.querySelector('.mt-seg-input textarea, .mt-seg-input input');
         if (field && field !== document.activeElement) field.focus();

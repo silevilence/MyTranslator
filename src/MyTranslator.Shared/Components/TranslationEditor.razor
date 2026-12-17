@@ -130,6 +130,7 @@
                                         else { <TermHint Items="TermsFor(segment)" LanguageReady="Language.CanConfirm" /> }
                                     </MudTabPanel>
                                     <MudTabPanel Text="@L["Memory"]">
+                                        <MudButton OnClick="MemoryAsync" Disabled="Locked || !Language.CanConfirm">@L["Lookup"]</MudButton>
                                         <TmComparisonPanel HasDirtyEdit="IsDirty" TaskId="TaskId" ExtractionRevision="ExtractionRevision" Segment="segment" Language="Language"
                                                            OnRevisionChanged="RefreshAsync" OnSegmentStale="RefreshAsync" />
                                     </MudTabPanel>
@@ -557,6 +558,26 @@
         _ = OnSaved.InvokeAsync();
         Snackbar.Add(L["Saved"], Severity.Success);
         _ = RefreshDiagnosticsAsync();
+    }
+
+    private async Task MemoryAsync()
+    {
+        if (_draft is null || Locked) return;
+        var draft = _draft;
+        var selection = await Js.InvokeAsync<string>("mtEditor.selection");
+        var dialog = await Dialogs.ShowAsync<MemoryDialog>(L["Memory"], new DialogParameters<MemoryDialog>
+        {
+            { x => x.Language, Language }, { x => x.Selection, selection }, { x => x.Draft, draft }
+        }, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true });
+        if (await dialog.Result is not { Data: MemoryDialog.Reuse reuse } || _draft != draft || Locked) return;
+        if (reuse.Insert && _panel is not null) await _panel.InsertAsync(reuse.Text);
+        else
+        {
+            if (draft.TargetText is not null && !await ConfirmAsync(L["Replace"])) return;
+            if (draft != _draft || Locked) return;
+            draft.ReplaceText(reuse.Text, reuse.Markup);
+            await DraftChangedAsync();
+        }
     }
 
     private Task DecisionChangedAsync(Segment row)

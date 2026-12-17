@@ -12,26 +12,26 @@ internal static class TranslationMemoryCursor
         string targetLanguage,
         double? sourceMatchScore,
         string createdAtSortKey,
-        Guid entryId) => OpaqueCursorCodec.Encode(new CursorPayload(
+        Guid entryId, string? phrase = null) => OpaqueCursorCodec.Encode(new CursorPayload(
         Resource,
         query,
         sourceLanguage,
         targetLanguage,
         sourceMatchScore,
         createdAtSortKey,
-        entryId));
+        entryId, phrase));
 
     public static TranslationMemoryCursorPosition Decode(
         string cursor,
         string? query,
         string sourceLanguage,
-        string targetLanguage)
+        string targetLanguage, string? phrase = null)
     {
         try
         {
             var payload = OpaqueCursorCodec.Decode<CursorPayload>(cursor);
             if (payload.Resource != Resource ||
-                payload.Query != query ||
+                payload.Query != query || payload.Phrase != phrase ||
                 payload.SourceLanguage != sourceLanguage ||
                 payload.TargetLanguage != targetLanguage ||
                 payload.EntryId == Guid.Empty ||
@@ -64,7 +64,7 @@ internal static class TranslationMemoryCursor
         string TargetLanguage,
         double? SourceMatchScore,
         string CreatedAtSortKey,
-        Guid EntryId);
+        Guid EntryId, string? Phrase);
 }
 
 internal sealed record TranslationMemoryCursorPosition(

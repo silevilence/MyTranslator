@@ -68,4 +68,6 @@
   <data name="Updated" xml:space="preserve"><value>已保存，保留当前段。再次定位时刷新匹配。</value></data>
   <data name="Find" xml:space="preserve"><value>搜索与筛选</value></data>
   <data name="Filterquantity" xml:space="preserve"><value>数量差异</value></data>
+  <data name="Lookup" xml:space="preserve"><value>选词查译与复用</value></data>
+  <data name="Replace" xml:space="preserve"><value>替换当前译文为翻译记忆中的内容？替换后为未保存草稿。</value></data>
 </root>

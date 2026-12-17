@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="From" xml:space="preserve"><value>源语言代码</value></data>
+  <data name="To" xml:space="preserve"><value>目标语言代码</value></data>
+  <data name="Query" xml:space="preserve"><value>检索词</value></data>
+  <data name="Phrase" xml:space="preserve"><value>双向短语</value></data>
+  <data name="Find" xml:space="preserve"><value>查询</value></data>
+  <data name="Insert" xml:space="preserve"><value>插入</value></data>
+  <data name="Replace" xml:space="preserve"><value>替换草稿</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Empty" xml:space="preserve"><value>无匹配条目</value></data>
+  <data name="More" xml:space="preserve"><value>下一页</value></data>
+  <data name="Source" xml:space="preserve"><value>新条目原文</value></data>
+  <data name="Target" xml:space="preserve"><value>新条目译文</value></data>
+  <data name="Add" xml:space="preserve"><value>录入</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Added" xml:space="preserve"><value>新增 {0} 条，重复项已跳过。</value></data>
+  <data name="Confirm" xml:space="preserve"><value>删除这条翻译记忆？已经保存的译文不受影响。</value></data>
+</root>

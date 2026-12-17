@@ -20,3 +20,7 @@ PUT 同前缀 /decision 接受 extractionRevision、version、runId、position�
 ## 全任务核对
 
 POST /api/tasks/{id}/checks 接受 extractionRevision 和可选明确语言对。一次数据库快照内复用规则、术语、数量和 TM 匹配。返回 extractionRevision、checkedAt、totalCount、affectedSegments（去重段数）、itemCount、counts（按类别）、coverage（各类 status 和 checkedSegments）、items（order、version、kind）。类别为 missing、rule、quantity、term、tm、high、medium、low、failed。缺译单列，不重复算作规则。处理过的意见移出待办。coverage 状态 completed、not_run、partial、processing、failed、stale、unknown，缺少语言不检查术语及 TM。任一接口故障显示失败，不以零替代。统计对应调用瞬间，保存、重审、重新提取后需重读。
+
+## 记忆库短语
+
+GET /api/tm/entries 增加可选 phrase=true。此时 query 对源文及译文做子串查找，按原无检索词顺序分页，不返回相似度。游标同时绑定模式和短语。省略 phrase 时保持原模糊查询规则。录入、删除与逐字对比沿用 TM 接口约定。

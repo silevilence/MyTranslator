@@ -37,6 +37,19 @@ public sealed class SegmentDraft
         Parts = parts;
     }
 
+    public bool Compatible(string text, IReadOnlyList<MarkupItem> markup) =>
+        Original.MarkupTable.SequenceEqual(markup) &&
+        Parts.Where(p => p.Markup is not null).Select(p => p.Text).SequenceEqual(
+            MarkupReferenceParser.Parse(text, markup).Where(p => p.Item is not null).Select(p => p.Text));
+
+    public void ReplaceText(string text, IReadOnlyList<MarkupItem> markup)
+    {
+        if (!Compatible(text, markup)) throw new InvalidOperationException();
+        var next = new SegmentDraft(Original with { TargetText = text });
+        for (var i = 0; i < Parts.Count; i++)
+            if (Parts[i].Markup is null) SetText(i, next.Parts[i].Text);
+    }
+
     public void SetText(int index, string? text) => Parts[index].SetText(text ?? string.Empty);
 }
 

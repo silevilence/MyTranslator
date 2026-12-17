@@ -9,6 +9,13 @@ public sealed record SegmentWindow(int ExtractionRevision, int TotalCount, int M
 
 public sealed class WorkbenchClient(ApiClient api, IConfiguration config)
 {
+    public async Task DeleteEntryAsync(Guid id)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"{config["Api:BaseUrl"]}/api/tm/entries/{id}");
+        using var response = await api.SendAsync(request);
+        if (!response.IsSuccessStatusCode) throw await ApiErrorException.FromResponseAsync(response);
+    }
+
     public async Task<T> RequestAsync<T>(string path, object? data = null, CancellationToken ct = default, HttpMethod? method = null)
     {
         using var request = new HttpRequestMessage(method ?? (data is null ? HttpMethod.Get : HttpMethod.Post),

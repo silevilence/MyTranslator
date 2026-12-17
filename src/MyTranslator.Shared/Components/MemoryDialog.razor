@@ -1,0 +1,110 @@
+@namespace MyTranslator.Shared.Components
+@inject WorkbenchClient Client
+@inject IStringLocalizer<MemoryDialog> L
+@inject ApiErrorMessageProvider Errors
+@inject IDialogService Dialogs
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudTextField T="string" Label="@L["From"]" @bind-Value="_from" Disabled="Draft is not null || _busy" Immediate="true" @bind-Value:after="Reset" />
+            <MudTextField T="string" Label="@L["To"]" @bind-Value="_to" Disabled="Draft is not null || _busy" Immediate="true" @bind-Value:after="Reset" />
+            <MudTextField T="string" Label="@L["Query"]" @bind-Value="_query" Immediate="true" Disabled="_busy" @bind-Value:after="Reset" />
+            <MudCheckBox T="bool" @bind-Value="_phrase" @bind-Value:after="Reset" Disabled="_busy" Label="@L["Phrase"]" />
+            <MudButton Disabled="_busy || !Pair.CanConfirm" OnClick="SearchAsync">@L["Find"]</MudButton>
+        </MudStack>
+        @if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+        @if (_page is not null)
+        {
+            <MudTable T="Entry" Items="_page.Items" Dense="true" Virtualize="true" Height="260px">
+                <RowTemplate>
+                    <MudTd>@context.SourceText @context.SourceMatchScore?.ToString("P1")</MudTd>
+                    <MudTd>@context.TargetText</MudTd>
+                    <MudTd>
+                        @if (Draft is not null)
+                        {
+                            <MudButton Disabled="@(_busy || context.MarkupTable.Count != 0)" OnClick="() => Use(context, true)">@L["Insert"]</MudButton>
+                            <MudButton Disabled="@(_busy || !Draft.Compatible(context.TargetText, context.MarkupTable))" OnClick="() => Use(context, false)">@L["Replace"]</MudButton>
+                        }
+                        <MudButton Color="Color.Error" Disabled="_busy" OnClick="() => DeleteAsync(context)">@L["Delete"]</MudButton>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>@L["Empty"]</NoRecordsContent>
+            </MudTable>
+            @if (_page.NextCursor is not null)
+            {
+                <MudButton Disabled="_busy" OnClick="() => LoadAsync(_page.NextCursor)">@L["More"]</MudButton>
+            }
+        }
+        <MudStack Row="true">
+            <MudTextField T="string" Label="@L["Source"]" @bind-Value="_source" Immediate="true" Disabled="_busy" />
+            <MudTextField T="string" Label="@L["Target"]" @bind-Value="_target" Immediate="true" Disabled="_busy" />
+            <MudButton Disabled="_busy || !Pair.CanConfirm || string.IsNullOrWhiteSpace(_source) || string.IsNullOrWhiteSpace(_target)"
+                       OnClick="AddAsync">@L["Add"]</MudButton>
+        </MudStack>
+        <MudText Typo="Typo.caption" role="status">@_notice</MudText>
+    </DialogContent>
+    <DialogActions><MudButton OnClick="Dialog.Cancel">@L["Close"]</MudButton></DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    /// <summary>当前任务语言。</summary>
+    [Parameter] public LanguagePair Language { get; set; } = new(null, null);
+    /// <summary>待查短语。</summary>
+    [Parameter] public string? Selection { get; set; }
+    /// <summary>核对引用兼容性所用草稿。</summary>
+    [Parameter] public SegmentDraft? Draft { get; set; }
+    public sealed record Reuse(string Text, IReadOnlyList<MarkupItem> Markup, bool Insert);
+    private sealed record Entry(Guid Id, string SourceText, string TargetText, List<MarkupItem> MarkupTable, double? SourceMatchScore);
+    private sealed record Page(List<Entry> Items, string? NextCursor);
+    private Page? _page;
+    private string? _from, _to, _query, _source, _target, _error, _notice;
+    private bool _phrase, _busy;
+    private LanguagePair Pair => LanguagePair.Normalize(_from, _to);
+    protected override async Task OnInitializedAsync()
+    {
+        (_from, _to) = Language;
+        _phrase = !string.IsNullOrWhiteSpace(Selection);
+        _query = _phrase ? Selection : Draft?.Original.SourceText;
+        if (Pair.CanConfirm) await SearchAsync();
+    }
+
+    private void Reset() => _page = null;
+    private void Use(Entry entry, bool insert) => Dialog.Close(DialogResult.Ok(new Reuse(entry.TargetText, entry.MarkupTable, insert)));
+    private Task SearchAsync() => LoadAsync(null);
+    private Task LoadAsync(string? cursor) => ExecuteAsync(() => QueryAsync(cursor));
+    private async Task QueryAsync(string? cursor)
+    {
+        var path = $"tm/entries?sourceLanguage={Pair.SourceLanguage}&targetLanguage={Pair.TargetLanguage}&limit=50" +
+            $"&query={Uri.EscapeDataString(_query ?? "")}&phrase={(_phrase ? "true" : "false")}";
+        if (cursor is not null) path += "&cursor=" + Uri.EscapeDataString(cursor);
+        _page = await Client.RequestAsync<Page>(path);
+    }
+    private Task AddAsync() => ExecuteAsync(async () =>
+    {
+        var result = await Client.RequestAsync<System.Text.Json.JsonElement>("tm/entries", new
+        {
+            items = new[] { new { Pair.SourceLanguage, Pair.TargetLanguage, sourceText = _source, targetText = _target, markupTable = Array.Empty<object>() } }
+        });
+        _notice = L["Added", result.GetProperty("summary").GetProperty("created").GetInt32()];
+        _source = _target = _query = null;
+        await QueryAsync(null);
+    });
+    private async Task DeleteAsync(Entry entry)
+    {
+        var dialog = await Dialogs.ShowAsync<ConfirmDialog>(L["Delete"],
+            new DialogParameters<ConfirmDialog> { { x => x.Message, L["Confirm"].Value }, { x => x.Detail, entry.TargetText } });
+        if (await dialog.Result is not { Canceled: false, Data: true }) return;
+        await ExecuteAsync(async () => { await Client.DeleteEntryAsync(entry.Id); await QueryAsync(null); });
+    }
+    private async Task ExecuteAsync(Func<Task> operation)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = _notice = null;
+        try { await operation(); }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException) { _error = Errors.ForException(ex); }
+        finally { _busy = false; }
+    }
+}

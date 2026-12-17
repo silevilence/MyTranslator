@@ -98,4 +98,7 @@
   <ItemGroup>
     <EmbeddedResource Update="Resources\DeliveryPanel.resx"><LogicalName>MyTranslator.Shared.Components.DeliveryPanel.resources</LogicalName></EmbeddedResource>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\MemoryDialog.resx"><LogicalName>MyTranslator.Shared.Components.MemoryDialog.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
 </Project>

@@ -142,6 +142,19 @@
     [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
     /// <summary>详情参考区扩展。</summary>
     [Parameter] public RenderFragment<Segment>? References { get; set; }
+    public async Task InsertAsync(string text)
+    {
+        if (Draft is null || Disabled) return;
+        var draft = Draft;
+        var gap = _gap ?? 0;
+        var selection = await Js.InvokeAsync<int[]>("mtEditor.caret", _panel, gap);
+        if (draft != Draft || Disabled) return;
+        var old = Draft.Parts[gap * 2].Text;
+        var start = selection.Length == 2 ? Math.Min(selection[0], old.Length) : old.Length;
+        var end = selection.Length == 2 ? Math.Clamp(selection[1], start, old.Length) : old.Length;
+        await ChangeAsync(gap * 2, old[..start] + text + old[end..]);
+    }
+
     public Task FocusAsync() => Js.InvokeVoidAsync("mtEditor.focusGap", _panel).AsTask();
 
     /// <summary>编辑面文本框的序号：按可编辑间隙顺序编号，占位符不占号，读屏标签连续。</summary>

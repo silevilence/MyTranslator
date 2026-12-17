@@ -110,7 +110,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
         string? query,
         int limit,
         string? cursor,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool phrase = false)
     {
         if (limit is < 1 or > 200)
         {
@@ -128,15 +128,19 @@ public sealed class TranslationMemoryService(AppDbContext database)
                 StatusCodes.Status400BadRequest);
         }
 
+        var substring = phrase ? query : null;
+        if (phrase) query = null;
         var position = cursor is null
             ? null
-            : TranslationMemoryCursor.Decode(cursor, query, sourceLanguage, targetLanguage);
+            : TranslationMemoryCursor.Decode(cursor, query, sourceLanguage, targetLanguage, substring);
         var entryQuery = database.TranslationMemoryEntries.AsNoTracking()
             .Where(entry =>
                 entry.SourceLanguage == sourceLanguage &&
                 entry.TargetLanguage == targetLanguage);
         if (query is null)
         {
+            if (substring is not null)
+                entryQuery = entryQuery.Where(e => e.SourceText.Contains(substring) || e.TargetText.Contains(substring));
             if (position is not null)
             {
                 entryQuery = entryQuery.Where(entry =>
@@ -157,7 +161,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
                 query,
                 sourceLanguage,
                 targetLanguage,
-                limit);
+                limit, substring);
         }
 
         var entries = await entryQuery.ToListAsync(cancellationToken);
@@ -410,7 +414,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
         string? query,
         string sourceLanguage,
         string targetLanguage,
-        int limit)
+        int limit, string? substring = null)
     {
         var hasNext = rows.Count > limit;
         rows = rows.Take(limit).ToList();
@@ -422,7 +426,7 @@ public sealed class TranslationMemoryService(AppDbContext database)
                 targetLanguage,
                 rows[^1].SourceMatchScore,
                 rows[^1].Entry.CreatedAtSortKey,
-                rows[^1].Entry.Id)
+                rows[^1].Entry.Id, substring)
             : null;
         return new TranslationMemoryPage(items, nextCursor);
     }

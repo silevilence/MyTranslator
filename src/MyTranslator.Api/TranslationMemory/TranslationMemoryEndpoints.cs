@@ -20,7 +20,7 @@ public static class TranslationMemoryEndpoints
                         OptionalQueryText(request),
                         ParseListLimit(request.Query["limit"].ToString()),
                         OptionalQueryValue(request, "cursor"),
-                        cancellationToken)))
+                        cancellationToken, request.Query["phrase"] == "true")))
             .WithName("ListTranslationMemoryEntries")
             .WithTags("Translation Memory");
 

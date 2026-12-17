@@ -40,6 +40,8 @@ public sealed class TranslationMemoryApiTests
         Assert.Equal(1, created.GetProperty("summary").GetProperty("submitted").GetInt32());
         Assert.Equal(1, created.GetProperty("summary").GetProperty("created").GetInt32());
         Assert.Equal(0, created.GetProperty("summary").GetProperty("duplicates").GetInt32());
+        var phrase = await client.GetFromJsonAsync<JsonElement>("/api/tm/entries?sourceLanguage=en&targetLanguage=zh-CN&phrase=true&query=记忆");
+        Assert.Single(phrase.GetProperty("items").EnumerateArray());
         var createdItem = Assert.Single(created.GetProperty("items").EnumerateArray());
         Assert.Equal(0, createdItem.GetProperty("index").GetInt32());
         Assert.Equal("created", createdItem.GetProperty("disposition").GetString());
