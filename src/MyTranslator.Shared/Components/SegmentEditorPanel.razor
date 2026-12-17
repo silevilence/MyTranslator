@@ -1,4 +1,5 @@
 @namespace MyTranslator.Shared.Components
+@inject IJSRuntime Js
 @inject IStringLocalizer<SegmentEditorPanel> L
 
 <div @ref="_panel" tabindex="-1" @onkeydown="OnKeyDown" @onkeydown:stopPropagation="true" class="mt-seg-panel">
@@ -48,7 +49,7 @@
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-seg-hint">@L["ProtectedHint"]</MudText>
         }
-        <div class="mt-seg-surface" role="group" aria-label="@L["TargetLabel"]">
+        <div @key="Draft.Original.Id" class="mt-seg-surface" role="group" aria-label="@L["TargetLabel"]">
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-seg-area-label">@L["TargetLabel"]</MudText>
             <div class="mt-seg-surface-flow">
                 @for (var index = 0; index < Draft.Parts.Count; index++)
@@ -64,7 +65,7 @@
                     else
                     {
                         <MudTextField T="string" Value="@part.Text" ValueChanged="value => ChangeAsync(partIndex, value)" Immediate="true"
-                                      Lines="1" MaxLines="14" Sizing="InputSizing.Auto" Variant="Variant.Text" Disabled="Disabled"
+                                      Lines="1" MaxLines="14" Sizing="InputSizing.Auto" Variant="Variant.Text" ReadOnly="Disabled"
                                       Class="mt-seg-input" aria-label="@L["TextPart", EditableOrdinal(index)]"
                                       HelperId="@(FileFormatPresentation.IsSubtitle(SourceFileType) ? _subtitleHintId : null)" />
                     }
@@ -122,7 +123,7 @@
     [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
     /// <summary>详情参考区扩展。</summary>
     [Parameter] public RenderFragment<Segment>? References { get; set; }
-    public Task FocusAsync() => _panel.FocusAsync().AsTask();
+    public Task FocusAsync() => Js.InvokeVoidAsync("mtEditor.focusGap", _panel).AsTask();
 
     /// <summary>编辑面文本框的序号：按可编辑间隙顺序编号，占位符不占号，读屏标签连续。</summary>
     private int EditableOrdinal(int index)

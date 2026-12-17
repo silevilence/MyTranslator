@@ -52,3 +52,13 @@
     gap: 4px;
     margin-top: 4px;
 }
+
+.current {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    color: var(--mud-palette-primary);
+}
+.mt-seg-list:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+}

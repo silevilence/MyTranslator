@@ -111,6 +111,7 @@
     private double _splitRatio = SplitLayout.DefaultRatio;
     private bool _detailCollapsed;
     private bool _splitAttached;
+    private Guid? _visibleSegment;
     private bool _refocusPanel;
     private DotNetObjectReference<TranslationEditor>? _splitRef;
     private string? _error;
@@ -156,7 +157,12 @@
             _splitAttached = await Js.InvokeAsync<bool>("mtEditor.initSplit", _elementId, _splitRef);
             StateHasChanged();
         }
-        if (_refocusPanel)
+        if (_draft is not null && _visibleSegment != _draft.Original.Id)
+        {
+            _visibleSegment = _draft.Original.Id;
+            await Js.InvokeVoidAsync("mtEditor.reveal", _elementId, _items.FindIndex(row => row.Id == _visibleSegment), _items.Count);
+        }
+        if (_refocusPanel && !_working)
         {
             _refocusPanel = false;
             if (_panel is not null) await _panel.FocusAsync();
@@ -268,6 +274,7 @@
     {
         if (Busy || _stale) return;
         await SaveCoreAsync();
+        _visibleSegment = null;
         _draft = new(_items.First(row => row.Id == segment.Id));
         if (_detailCollapsed) { _detailCollapsed = false; await PersistLayoutAsync(); }
         _refocusPanel = true;
@@ -380,12 +387,15 @@
         }
         if (Locked) return;
         if (args.CtrlKey && args.Key.Equals("s", StringComparison.OrdinalIgnoreCase)) await RunAsync(() => SaveCoreAsync());
-        if (args.CtrlKey && args.Key == "Enter") await RunAsync(async () => { await SaveCoreAsync("confirmed"); await MoveCoreAsync(1); });
+        if (args.CtrlKey && args.Key == "Enter" && !args.Repeat) await ConfirmNextAsync();
     }
     private Task ConfirmNextAsync() => Locked ? Task.CompletedTask : RunAsync(async () =>
     {
-        await SaveCoreAsync("confirmed");
+        if (_draft?.TargetText is null || !Language.CanConfirm) return;
+        if (_draft.IsDirty || _draft.Original.ConfirmationStatus != "confirmed")
+            await SaveCoreAsync("confirmed");
         await MoveCoreAsync(1);
+        _refocusPanel = true;
     });
     private Task MoveAsync(int delta) => Locked ? Task.CompletedTask : RunAsync(async () => { await SaveCoreAsync(); await MoveCoreAsync(delta); });
     private async Task MoveCoreAsync(int delta)
@@ -395,6 +405,10 @@
         if (index >= 0 && index < _items.Count)
         {
             _draft = new(_items[index]);
+        }
+        else if (delta > 0)
+        {
+            Snackbar.Add(L["End"], Severity.Info);
         }
     }
 

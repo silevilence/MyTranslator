@@ -2,7 +2,7 @@
 @inject IStringLocalizer<SegmentList> L
 
 <div class="mt-seg-list" tabindex="0" @onkeydown="OnKeyDown" aria-label="@L["List"]">
-    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" Height="var(--mt-segment-list-height, 66vh)" FixedHeader="true"
+    <MudTable T="Segment" Items="Items" Dense="true" Hover="true" Virtualize="true" ItemSize="64" OverscanCount="5" Height="var(--mt-segment-list-height, 66vh)" FixedHeader="true"
               RowClassFunc="@RowClass" OnRowClick="RowClicked">
         <HeaderContent>
             <MudTh Class="mt-seg-col-check">@L["Select"]</MudTh>
@@ -19,7 +19,11 @@
             </MudTd>
             <MudTd>
                 <div class="mt-seg-row-source">
-                    <span class="mt-seg-row-order mud-typo-caption">@L["Segment", context.Order]</span>
+                    @if (CurrentId == context.Id)
+                    {
+                        <span class="current" aria-current="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />@L["Current"]</span>
+                    }
+                    <span class="mt-seg-row-order mt-mono">@L["Segment", context.Order]</span>
                     @if (CurrentId == context.Id && Dirty) { <span class="mt-seg-dirty" aria-label="@L["Dirty"]">●</span> }
                     <span class="mt-seg-row-text">
                         <SegmentMarkupViewer Text="@(context.SourceText ?? string.Empty)" MarkupTable="context.MarkupTable" />

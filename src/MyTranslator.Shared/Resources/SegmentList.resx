@@ -14,5 +14,6 @@
   <data name="confirmed" xml:space="preserve"><value>已确认</value></data>
   <data name="Reviews" xml:space="preserve"><value>{0} 条审核意见</value></data>
   <data name="Empty" xml:space="preserve"><value>暂无可译分段。</value></data>
+  <data name="Current" xml:space="preserve"><value>当前</value></data>
 </root>
 

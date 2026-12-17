@@ -1,5 +1,34 @@
 // Browser-only event cancellation; shortcut actions and draft logic remain in Blazor/C#.
 window.mtEditor = {
+    focusGap(panel) {
+        const field = panel.querySelector('.mt-seg-input textarea, .mt-seg-input input');
+        if (field && field !== document.activeElement) field.focus();
+    },
+    // 虚拟行可能尚未挂载。按已测表高预定位，待行挂载后避开固定表头。
+    reveal(id, index, count) {
+        const root = document.getElementById(id);
+        const table = root?.querySelector('.mt-seg-list table');
+        if (!table || !count || index < 0) return;
+        const view = table.parentElement;
+        const head = table.tHead;
+        root.mtReveal?.disconnect();
+        const align = () => {
+            const row = table.querySelector('.mt-seg-row-current');
+            if (!row) return false;
+            const rect = row.getBoundingClientRect();
+            const bounds = view.getBoundingClientRect();
+            const top = bounds.top + head.offsetHeight;
+            if (rect.top < top) view.scrollTop += rect.top - top;
+            else if (rect.bottom > bounds.bottom) view.scrollTop += rect.bottom - bounds.bottom;
+            return true;
+        };
+        if (align()) return;
+        const observer = root.mtReveal = new MutationObserver(() => {
+            if (align()) observer.disconnect();
+        });
+        observer.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        view.scrollTop = index * (table.offsetHeight - head.offsetHeight) / count;
+    },
     attach(id) {
         const root = document.getElementById(id);
         if (!root || root.mtEditorKey) return;
@@ -12,6 +41,7 @@ window.mtEditor = {
     },
     detach(id) {
         const root = document.getElementById(id);
+        root?.mtReveal?.disconnect();
         if (root?.mtEditorKey) root.removeEventListener('keydown', root.mtEditorKey);
         if (root) delete root.mtEditorKey;
         if (root?.mtSplit) {

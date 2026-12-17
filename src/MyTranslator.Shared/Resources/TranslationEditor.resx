@@ -17,4 +17,5 @@
   <data name="SavedDiagnostics" xml:space="preserve"><value>以下参考与检查对应上次保存的译文；保存草稿后自动更新。</value></data>
   <data name="ShowDetail" xml:space="preserve"><value>显示详情面板（F2）</value></data>
   <data name="HideDetail" xml:space="preserve"><value>收起详情面板</value></data>
+  <data name="End" xml:space="preserve"><value>已到最后一段。</value></data>
 </root>
