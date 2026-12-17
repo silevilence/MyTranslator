@@ -121,7 +121,7 @@ else if (_summary is not null)
                 @if (_summary.Capabilities?.CanReextract == true && !_editorDirty && !_translationRunActive && !_reviewRunActive)
                 {
                     <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-                        <ReextractionPanel TaskId="@TaskId" OnApplied="OnReextractionApplied" />
+                        <ReextractionPanel @key="(TaskId, _summary.ExtractionRevision)" PreviousCount="@(_summary.Counts?.Segments ?? 0)" TaskId="@TaskId" OnApplied="OnReextractionApplied" />
                     </MudPaper>
                 }
             </div>
@@ -270,7 +270,8 @@ else if (_summary is not null)
     {
         // 重新提取后：分段 ID 全部更换、extractionRevision 递增，旧列表与游标失效，从第一页重新加载
         _summary = summary;
-
+        _tool = null;
+        _loadGeneration++;
         _segmentsKey++;
     }
 

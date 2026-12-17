@@ -34,4 +34,6 @@
   <data name="TooLarge" xml:space="preserve"><value>所选文件总大小超过 10 MiB，请减少文件或拆分较大的文件。</value></data>
   <data name="Create" xml:space="preserve"><value>创建翻译任务</value></data>
   <data name="Importing" xml:space="preserve"><value>正在上传并提取分段…</value></data>
+  <data name="Append" xml:space="preserve"><value>追加文件</value></data>
+  <data name="Replace" xml:space="preserve"><value>替换全部文件</value></data>
 </root>

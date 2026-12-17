@@ -27,7 +27,7 @@
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
                 }
-                @Localizer["CreatePreview"]
+                @Localizer[_expired ? "Rebuild" : "CreatePreview"]
             </MudButton>
         </div>
     </MudPaper>
@@ -37,7 +37,7 @@
         <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
             <MudText Typo="Typo.body1" Class="font-weight-medium">@Localizer["PreviewTitle"]</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
-                @Localizer["PreviewCounts", _preview.Counts?.Segments ?? 0, _preview.Counts?.ProtectedBlocks ?? 0, _preview.Counts?.Chapters ?? 0]
+                @Localizer["Before", PreviousCount] → @Localizer["PreviewCounts", _preview.Counts?.Segments ?? 0, _preview.Counts?.ProtectedBlocks ?? 0, _preview.Counts?.Chapters ?? 0]
             </MudText>
 
             @if (_preview.TranslationLoss is { } loss && (loss.TranslatedSegments > 0 || loss.ConfirmedSegments > 0))
@@ -85,6 +85,9 @@
 </section>
 
 @code {
+    /// <summary>当前修订的可译分段数。</summary>
+    [Parameter] public int PreviousCount { get; set; }
+    private bool _expired;
     private string _selector = string.Empty;
     private string? _selectorError;
     private bool _creating;
@@ -119,6 +122,7 @@
         try
         {
             var preview = await Import.CreateReextractionPreviewAsync(TaskId, _selector.Trim());
+            _expired = false;
             _preview = preview;
             _previewKey++;
             Snackbar.Add(Localizer["PreviewCreated"], Severity.Success);
@@ -144,16 +148,9 @@
             return;
         }
 
-        if (_preview.TranslationLoss is { RequiresConfirmation: true } loss)
-        {
-            var confirmed = await ShowLossConfirmAsync(loss.TranslatedSegments, loss.ConfirmedSegments);
-            if (!confirmed)
-            {
-                return;
-            }
-        }
-
-        await ApplyAsync(true);
+        var loss = _preview.TranslationLoss;
+        if (await ShowLossConfirmAsync(loss?.TranslatedSegments ?? 0, loss?.ConfirmedSegments ?? 0))
+            await ApplyAsync(loss?.RequiresConfirmation == true);
     }
 
     private async Task ApplyAsync(bool confirmTranslationLoss)
@@ -190,6 +187,7 @@
                     break;
                 case "extraction_preview_stale":
                 case "extraction_preview_expired":
+                    _expired = true;
                     _preview = null;
                     Snackbar.Add(ErrorProvider.ForError(ex), Severity.Warning);
                     break;
@@ -234,6 +232,7 @@
 
     private void OnPreviewRevisionChanged()
     {
+        _expired = true;
         // 任务提取修订已变化（他处重新提取）：预览基于旧修订，已不可用
         _preview = null;
         Snackbar.Add(ErrorProvider.ForError(409, "extraction_revision_changed"), Severity.Warning);

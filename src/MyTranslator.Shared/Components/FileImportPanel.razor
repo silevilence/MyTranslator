@@ -9,9 +9,13 @@
     <MudText Typo="Typo.body2" Class="mt-1">@L["Description"]</MudText>
     <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">@L["Limits"]</MudText>
     <MudFileUpload T="IReadOnlyList<IBrowserFile>" Accept=".txt,.md,.markdown,.html,.htm,.epub,.srt,.vtt"
-                   Files="_files" FilesChanged="FilesChanged" MaximumFileCount="1000" Disabled="_busy" Class="mt-4">
+                   AppendMultipleFiles="@(!_replace)" Files="_files" FilesChanged="FilesChanged" MaximumFileCount="1000" Disabled="_busy" Class="mt-4">
         <CustomContent Context="upload">
-            <MudButton OnClick="upload.OpenFilePickerAsync" Disabled="_busy" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">@L["Choose"]</MudButton>
+            <MudButton OnClick="async () => { _replace = false; await upload.OpenFilePickerAsync(); }" Disabled="_busy" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">@L[_files.Count == 0 ? "Choose" : "Append"]</MudButton>
+            @if (_files.Count > 0)
+            {
+                <MudButton OnClick="async () => { _replace = true; await upload.OpenFilePickerAsync(); }" Disabled="_busy">@L["Replace"]</MudButton>
+            }
         </CustomContent>
         <SelectedTemplate>
             <div class="mt-import-files" role="list" aria-label="@L["Selected"]">
@@ -88,6 +92,7 @@
 @code {
     /// <summary>创建一个任务成功后通知宿主导航。</summary>
     [Parameter] public EventCallback<TaskSummary> OnCreated { get; set; }
+    private bool _replace;
     private IReadOnlyList<IBrowserFile> _files = [];
     private string _type = "auto";
     private string _segmentation = "auto";
