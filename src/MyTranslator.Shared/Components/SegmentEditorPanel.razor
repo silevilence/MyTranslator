@@ -31,8 +31,12 @@
         }
         <section class="mt-seg-source" aria-label="@L["SourceLabel"]">
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-seg-area-label">@L["SourceLabel"]</MudText>
-            <div class="mt-seg-source-text" tabindex="0" aria-label="@L["SourceLabel"]">
-                <SegmentMarkupViewer Text="@(Draft.Original.SourceText ?? string.Empty)" MarkupTable="Draft.Original.MarkupTable" />
+            @if (Draft.Original.SourceText?.Length > 120)
+            {
+                <MudButton Size="Size.Small" OnClick="() => _expanded = !_expanded">@L[_expanded ? "Short" : "Full"]</MudButton>
+            }
+            <div class="@(_expanded ? "source-expanded" : "mt-seg-source-text")" tabindex="0" aria-label="@L["SourceLabel"]">
+                <SegmentMarkupViewer ActiveGap="_gap" Text="@(Draft.Original.SourceText ?? string.Empty)" MarkupTable="Draft.Original.MarkupTable" />
             </div>
         </section>
         @if (FileFormatPresentation.IsSubtitle(SourceFileType))
@@ -64,10 +68,12 @@
                     }
                     else
                     {
+                        <div class="gap-input" @onfocusin="() => _gap = partIndex / 2">
                         <MudTextField T="string" Value="@part.Text" ValueChanged="value => ChangeAsync(partIndex, value)" Immediate="true"
                                       Lines="1" MaxLines="14" Sizing="InputSizing.Auto" Variant="Variant.Text" ReadOnly="Disabled"
                                       Class="mt-seg-input" aria-label="@L["TextPart", EditableOrdinal(index)]"
                                       HelperId="@(FileFormatPresentation.IsSubtitle(SourceFileType) ? _subtitleHintId : null)" />
+                        </div>
                     }
                 }
             </div>
@@ -86,7 +92,6 @@
         </MudStack>
         </div>
         <div class="reference-area">
-        <ReviewPanel Comments="Draft.Original.ReviewComments" />
         @if (References is not null) { @References(Draft.Original) }
         </div>
     }
@@ -95,6 +100,16 @@
 @code {
     /// <summary>任务已应用明确且有效的语言对。</summary>
     [Parameter] public bool CanConfirm { get; set; }
+    private bool _expanded;
+    private Guid? _editing;
+    private int? _gap;
+    protected override void OnParametersSet()
+    {
+        if (_editing == Draft?.Original.Id) return;
+        _editing = Draft?.Original.Id;
+        _gap = null;
+        _expanded = false;
+    }
     private ElementReference _panel;
     private readonly string _subtitleHintId = "subtitle-hint-" + Guid.NewGuid().ToString("N");
     /// <summary>当前分段所属文件的持久化格式，用于字幕编辑提示。</summary>

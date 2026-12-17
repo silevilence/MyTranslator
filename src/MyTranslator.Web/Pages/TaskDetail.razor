@@ -151,6 +151,14 @@ else if (_summary is not null)
                                     OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
             </div>
             <div hidden="@(_tool != "Delivery")">
+                @if (_segmentList is not null)
+                {
+                    <MudText Typo="Typo.caption">@Localizer["LoadedOpinions"]</MudText>
+                    @foreach (var opinion in _segmentList.LoadedOpinions)
+                    {
+                        <ReviewSeverity Level="@opinion.Severity" />
+                    }
+                }
                         <div class="mt-task-export">
                             <MudButton Variant="Variant.Filled" Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.Download"

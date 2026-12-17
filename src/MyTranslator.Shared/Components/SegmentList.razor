@@ -50,7 +50,7 @@
                     </MudChip>
                     @if (context.ReviewComments.Count > 0)
                     {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Comment">@L["Reviews", context.ReviewComments.Count]</MudChip>
+                        <ReviewSeverity Level="@context.ReviewComments[0].Severity" />
                     }
                     @if (Diagnostics is not null) { @Diagnostics(context) }
                 </div>

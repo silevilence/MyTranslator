@@ -20,3 +20,4 @@
     outline: 2px solid var(--mud-palette-primary);
     outline-offset: 1px;
 }
+.gap { background: var(--mud-palette-action-hover); box-shadow: inset 0 -2px var(--mud-palette-primary); }

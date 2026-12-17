@@ -166,4 +166,5 @@
   <data name="Delivery" xml:space="preserve"><value>导出前核对</value></data>
   <data name="CloseTool" xml:space="preserve"><value>收起</value></data>
   <data name="Progress" xml:space="preserve"><value>已翻译 {0}/{1}　已确认 {2}</value></data>
+  <data name="LoadedOpinions" xml:space="preserve"><value>已加载分段的审核意见</value></data>
 </root>

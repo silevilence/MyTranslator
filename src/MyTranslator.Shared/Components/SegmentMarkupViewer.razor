@@ -2,14 +2,16 @@
 @inject IStringLocalizer<SharedStrings> Localizer
 
 <span class="mt-markup-text">
+    @{ var gap = 0; }
     @foreach (var part in _parts)
     {
         @if (part.Item is null)
         {
-            <span>@part.Text</span>
+            <span class="@(ActiveGap == gap ? "gap" : null)">@part.Text</span>
         }
         else
         {
+            gap++;
             <MudTooltip Placement="Placement.Top" Duration="150">
                 <ChildContent>
                     <span class="mt-markup-ref" tabindex="0" aria-label="@GetDescription(part)">
@@ -25,6 +27,8 @@
 </span>
 
 @code {
+    /// <summary>译文当前编辑间隙对应的源文间隙。</summary>
+    [Parameter] public int? ActiveGap { get; set; }
     private IReadOnlyList<MarkupPart> _parts = [];
 
     /// <summary>分段可译文本，含与 <c>MarkupTable</c> 对应的占位符引用。</summary>

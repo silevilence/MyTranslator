@@ -61,7 +61,7 @@
     line-height: 28px;
 }
 
-.mt-seg-surface ::deep .mt-seg-input {
+.gap-input {
     flex: 1 1 140px;
     min-width: 96px;
     margin-bottom: 6px;
@@ -108,3 +108,6 @@
     .mt-seg-panel { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: 1fr; }
     .reference-area { border-top: none; border-left: 1px solid var(--mud-palette-divider); padding-left: 8px; }
 }
+
+.gap-input:focus-within { box-shadow: inset 0 -2px var(--mud-palette-primary); }
+.source-expanded { overflow-wrap: anywhere; }

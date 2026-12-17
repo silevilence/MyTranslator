@@ -98,14 +98,25 @@
                             OnUnconfirm="UnconfirmCurrentAsync" OnClear="ClearAsync" OnKeyDown="EditorKeyAsync">
                             <References Context="segment">
                                 @if (IsDirty) { <MudText Typo="Typo.caption">@L["SavedDiagnostics"]</MudText> }
-                                <RuleViolationBadge Violations="RulesFor(segment)" />
-                                @if (_diagnosticsLoading) { <MudSkeleton Height="48px" /> }
-                                else if (_diagnosticsError is null)
-                                {
-                                    <TermHint Items="TermsFor(segment)" LanguageReady="Language.IsComplete" />
-                                }
-                                <TmComparisonPanel HasDirtyEdit="IsDirty" TaskId="TaskId" ExtractionRevision="ExtractionRevision" Segment="segment" Language="Language"
-                                                   OnRevisionChanged="RefreshAsync" OnSegmentStale="RefreshAsync" />
+                                <MudTabs KeepPanelsAlive="true">
+                                    <MudTabPanel Text="@L["Checks"]">
+                                        <RuleViolationBadge Violations="RulesFor(segment)" />
+                                        <ReviewPanel Comments="segment.ReviewComments" />
+                                    </MudTabPanel>
+                                    <MudTabPanel Text="@L["Terms"]">
+                                        @if (_diagnosticsLoading) { <MudSkeleton Height="48px" /> }
+                                        else if (_diagnosticsError is not null) { <ErrorBanner Message="@_diagnosticsError" OnRetry="RefreshDiagnosticsAsync" /> }
+                                        else { <TermHint Items="TermsFor(segment)" LanguageReady="Language.CanConfirm" /> }
+                                    </MudTabPanel>
+                                    <MudTabPanel Text="@L["Memory"]">
+                                        <TmComparisonPanel HasDirtyEdit="IsDirty" TaskId="TaskId" ExtractionRevision="ExtractionRevision" Segment="segment" Language="Language"
+                                                           OnRevisionChanged="RefreshAsync" OnSegmentStale="RefreshAsync" />
+                                    </MudTabPanel>
+                                    <MudTabPanel Text="@L["History"]">
+                                        <MudText Typo="Typo.body2">@L["SavedVersion", segment.Version]</MudText>
+                                        <MudText>@segment.TargetText</MudText>
+                                    </MudTabPanel>
+                                </MudTabs>
                             </References>
                         </SegmentEditorPanel>
                     </MudPaper>
@@ -143,6 +154,7 @@
 
     private readonly string _elementId = "editor-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _lifetime = new();
+    public IEnumerable<ReviewComment> LoadedOpinions => _items.SelectMany(row => row.ReviewComments);
     private List<Segment> _items = [];
     private readonly HashSet<Guid> _selected = [];
     private SegmentDraft? _draft;

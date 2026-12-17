@@ -1,0 +1,12 @@
+@namespace MyTranslator.Shared.Components
+@inject IStringLocalizer<ReviewPanel> L
+
+<span class="severity @Level">
+    <MudIcon Size="Size.Small" Icon="@(Level switch { "high" => Icons.Material.Filled.Warning, "low" => Icons.Material.Outlined.Info, _ => Icons.Material.Filled.Error })" />
+    @L[Level switch { "high" => "SeverityHigh", "low" => "SeverityLow", _ => "SeverityMedium" }]
+</span>
+
+@code {
+    /// <summary>审核意见的服务端等级。</summary>
+    [Parameter] public string? Level { get; set; }
+}

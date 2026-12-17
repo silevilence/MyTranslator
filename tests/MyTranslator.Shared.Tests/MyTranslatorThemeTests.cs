@@ -11,7 +11,7 @@ public class MyTranslatorThemeTests
     public void Create_亮色主色与语义色符合设计规范()
     {
         Assert.Equal("#2563eb", _theme.PaletteLight.Primary.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));
-        Assert.Equal("#1d4ed8", _theme.PaletteLight.Info.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));
+        Assert.Equal("#3730a3", _theme.PaletteLight.Info.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));
         Assert.Equal("#15803d", _theme.PaletteLight.Success.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));
         Assert.Equal("#92400e", _theme.PaletteLight.Warning.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));
         Assert.Equal("#dc2626", _theme.PaletteLight.Error.ToString(MudBlazor.Utilities.MudColorOutputFormats.Hex));

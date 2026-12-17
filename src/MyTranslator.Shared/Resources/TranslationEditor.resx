@@ -39,4 +39,9 @@
   <data name="Member" xml:space="preserve"><value>成员文件</value></data>
   <data name="AllMembers" xml:space="preserve"><value>全部文件</value></data>
   <data name="FromStart" xml:space="preserve"><value>从头开始</value></data>
+  <data name="Checks" xml:space="preserve"><value>核对</value></data>
+  <data name="Terms" xml:space="preserve"><value>术语</value></data>
+  <data name="Memory" xml:space="preserve"><value>翻译记忆</value></data>
+  <data name="History" xml:space="preserve"><value>历史</value></data>
+  <data name="SavedVersion" xml:space="preserve"><value>最近保存 · 版本 {0}</value></data>
 </root>

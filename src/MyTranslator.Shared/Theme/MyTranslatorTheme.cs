@@ -50,7 +50,7 @@ public static class MyTranslatorTheme
         {
             Primary = "#2563EB",
             Secondary = "#475569",
-            Info = "#1D4ED8",
+            Info = "#3730A3",
             Success = "#15803D",
             Warning = "#92400E",
             Error = "#DC2626",
