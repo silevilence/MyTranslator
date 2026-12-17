@@ -19,7 +19,7 @@
     {
         foreach (var provider in _providers)
         {
-            <MudSelectItem Value="@provider.Id.ToString()">@ProviderOptionLabel(provider)</MudSelectItem>
+            <MudSelectItem Disabled="@(!provider.Enabled)" Value="@provider.Id.ToString()">@ProviderOptionLabel(provider)</MudSelectItem>
         }
     }
 </MudSelect>
@@ -42,7 +42,22 @@
     }
 </MudSelect>
 
+@if (_configError is not null)
+{
+    <ErrorBanner Message="@_configError" OnRetry="ReloadAsync" />
+}
+else if (_invalidSelection)
+{
+    <MudText Typo="Typo.body2" Color="Color.Info">@Localizer["Expired"]</MudText>
+    <MudButton OnClick="() => OnProviderChangedAsync(null)">@Localizer["UseDefault"]</MudButton>
+}
+
 @code {
+    private bool _invalidSelection;
+    /// <summary>读取失败可以请求服务端默认对，已知不可用则阻止创建。</summary>
+    public bool CanStart => _configError is not null || !_invalidSelection && EffectiveProvider?.Enabled == true &&
+        EffectiveModel is not null && (!ForReview || ReviewModelAllowed);
+
     private IReadOnlyList<AiProvider>? _providers;
     private string? _configError;
     private bool _configDisabled;
@@ -156,6 +171,7 @@
         catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
         {
             // 配置加载失败不禁用语言表单，仅禁用选择器并提示
+            _providers = null;
             _configError = ErrorProvider.ForException(ex);
             _configDisabled = true;
         }
@@ -180,6 +196,8 @@
             newModelId = provider.Models.Any(m => m.Id == modelId) ? modelId : null;
         }
 
+        _invalidSelection = _configError is null &&
+            (newProviderId != providerId || newModelId != modelId || provider?.Enabled == false);
         if (newProviderId == _selectedProviderId && newModelId == _selectedModelId)
         {
             return;
@@ -205,6 +223,7 @@
     {
         _selectedProviderId = Guid.TryParse(value, out var id) ? id : null;
         _selectedModelId = null;
+        _invalidSelection = false;
         await SelectionState.SetAsync(TaskId, _selectedProviderId, _selectedModelId);
         await OnStateChanged.InvokeAsync();
         StateHasChanged();
@@ -214,6 +233,7 @@
     private async Task OnModelChangedAsync(string? value)
     {
         _selectedModelId = Guid.TryParse(value, out var id) ? id : null;
+        _invalidSelection = false;
         await SelectionState.SetAsync(TaskId, _selectedProviderId, _selectedModelId);
         await OnStateChanged.InvokeAsync();
         StateHasChanged();

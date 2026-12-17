@@ -8,6 +8,15 @@
 <MudText Typo="Typo.h1">@Localizer["Title"]</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">@Localizer["Subtitle"]</MudText>
 
+@if (Guid.TryParse(Task, out var id))
+{
+    <MudButton Href="@($"/tasks/{id}")" StartIcon="@Icons.Material.Filled.ArrowBack">@Localizer["Return"]</MudButton>
+}
+
 <div class="mt-4">
     <ProviderConfigPanel />
 </div>
+
+@code {
+    [SupplyParameterFromQuery] private string? Task { get; set; }
+}

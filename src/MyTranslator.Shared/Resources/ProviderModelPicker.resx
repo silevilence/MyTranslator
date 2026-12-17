@@ -46,4 +46,6 @@
   <data name="FormatHyMt2" xml:space="preserve"><value>HY-MT2</value></data>
   <data name="FormatIndexTranslate" xml:space="preserve"><value>Bilibili Index-Translate</value></data>
   <data name="FormatUnknown" xml:space="preserve"><value>未知格式</value></data>
+  <data name="Expired" xml:space="preserve"><value>上次选择已失效，请重新选择或明确使用默认对。</value></data>
+  <data name="UseDefault" xml:space="preserve"><value>使用默认对</value></data>
 </root>

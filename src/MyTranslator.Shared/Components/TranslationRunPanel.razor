@@ -38,7 +38,7 @@
             <MudButton Variant="Variant.Filled" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.AutoAwesome"
                        Class="mt-run-start"
-                       Disabled="CreateDisabled || !Language.CanRun"
+                       Disabled="CannotStart"
                        OnClick="CreateRunAsync">
                 @CreateSpinner
                 @Localizer["StartTranslation"]
@@ -54,7 +54,7 @@
                 <div class="mt-run-config-notice">
                     <span>@_createConfigError</span>
                     <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                               Href="/settings" Class="mt-run-config-link">
+                               Href="@($"/settings?task={TaskId}")" Class="mt-run-config-link">
                         @Localizer["GoSettings"]
                     </MudButton>
                 </div>
@@ -67,7 +67,7 @@
                     <MudIcon Icon="@Icons.Material.Filled.Settings" Size="Size.Small" Class="mt-run-config-icon" />
                     <span>@notice</span>
                     <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                               Href="/settings" Class="mt-run-config-link">
+                               Href="@($"/settings?task={TaskId}")" Class="mt-run-config-link">
                         @Localizer["GoSettings"]
                     </MudButton>
                 </div>
@@ -180,7 +180,7 @@
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Primary"
                                    StartIcon="@Icons.Material.Filled.Refresh"
-                                   Disabled="CreateDisabled"
+                                   Disabled="CannotStart"
                                    OnClick="CreateRunAsync">
                             @CreateSpinner
                             @Localizer["RetryTranslation"]
@@ -226,6 +226,7 @@
     public required int ExtractionRevision { get; set; }
 
     /// <summary>翻译按钮禁用条件：创建中、本地活动运行或他方活动互斥运行。</summary>
+    private bool CannotStart => CreateDisabled || !Language.CanRun || _picker?.CanStart != true;
     private bool CreateDisabled => _creating || HasActiveRun || ExternalBusy;
 
     /// <summary>按钮提交中 spinner（§3 反馈分级：提交期间按钮 loading）。</summary>
@@ -402,7 +403,7 @@
 
     private async Task CreateRunAsync()
     {
-        if (CreateDisabled)
+        if (CannotStart)
         {
             return;
         }

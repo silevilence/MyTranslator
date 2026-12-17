@@ -18,4 +18,5 @@
   <data name="Subtitle" xml:space="preserve">
     <value>AI 提供商与模型配置、默认对管理</value>
   </data>
+  <data name="Return" xml:space="preserve"><value>返回原任务</value></data>
 </root>
