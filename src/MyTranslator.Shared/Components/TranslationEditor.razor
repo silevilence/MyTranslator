@@ -18,6 +18,16 @@
 </SectionContent>
 <div class="mt-editor" id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     <div class="mt-editor-toolbar">
+        @if (SourceFiles is { Count: > 1 })
+        {
+            <MudSelect T="int" Label="@L["Member"]" Value="_member" ValueChanged="ChooseMemberAsync" Margin="Margin.Dense" Disabled="_working">
+                <MudSelectItem Value="0">@L["AllMembers"]</MudSelectItem>
+                @for (var i = 0; i < SourceFiles.Count; i++)
+                {
+                    <MudSelectItem Value="@(i + 1)">@SourceFiles[i].FileName</MudSelectItem>
+                }
+            </MudSelect>
+        }
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
             @if (_selected.Count > 0)
             {
@@ -28,7 +38,8 @@
 
             <MudButton OnClick="_selected.Clear" Disabled="Locked || _selected.Count == 0">@L["ClearSelection"]</MudButton>
             }
-            <MudButton OnClick="SelectLoaded" Disabled="Locked" Size="Size.Small">@L["SelectLoaded", Math.Min(_items.Count, SelectionLimit)]</MudButton>
+            <MudButton OnClick="FromStartAsync" Disabled="_working" Size="Size.Small">@L["FromStart"]</MudButton>
+            <MudButton OnClick="SelectLoaded" Disabled="Locked" Size="Size.Small">@L["SelectLoaded", Math.Min(VisibleRows.Count, SelectionLimit)]</MudButton>
             <MudText Typo="Typo.caption" role="status">@L["Selection", _selected.Count, _items.Count, MissingCount, SelectionLimit]</MudText>
         </MudStack>
         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
@@ -65,7 +76,7 @@
         <MudBreakpointProvider>
             <EditorSplitArea ListCollapsed="_listCollapsed" Ratio="_splitRatio" DetailCollapsed="_detailCollapsed" OnSplitKeyDown="SplitKeyAsync">
                 <ListContent>
-                    <SegmentList Items="_items" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="Locked"
+                    <SegmentList Items="VisibleRows" CurrentId="_draft?.Original.Id" SelectedIds="_selected" Dirty="IsDirty" Disabled="Locked"
                                  OnSelect="SelectAsync" OnToggle="Toggle" OnKeyDown="ListKeyAsync">
                         <Diagnostics Context="segment"><RuleViolationBadge Violations="RulesFor(segment)" /></Diagnostics>
                     </SegmentList>
@@ -156,6 +167,32 @@
     private string? _nextCursor;
     private double _splitRatio = SplitLayout.DefaultRatio;
     private bool _detailCollapsed;
+    private int _member;
+    private bool _restored;
+    private ReadingPosition? _lastPosition;
+    private IReadOnlyList<Segment> VisibleRows => _member > 0 && SourceFiles is not null
+        ? _items.Where(row => row.SourceFileName == SourceFiles[_member - 1].FileName).ToArray() : _items;
+
+    private Task FromStartAsync() => ChooseMemberAsync(0);
+
+    private Task ChooseMemberAsync(int member) => RunAsync(async () =>
+    {
+        await SaveCoreAsync();
+        _member = member;
+        _selected.Clear();
+        while (VisibleRows.Count == 0 && _nextCursor is not null) await LoadMoreAsync();
+        _draft = VisibleRows.FirstOrDefault() is { } row ? new(row) : null;
+        _visibleSegment = null;
+    });
+
+    private async Task RememberAsync()
+    {
+        if (_draft is null || _stale) return;
+        var position = new ReadingPosition(TaskId, ExtractionRevision, _draft.Original.Order, _member);
+        if (_lastPosition == position) return;
+        _lastPosition = position;
+        await position.SaveAsync(Js);
+    }
     private bool _listCollapsed;
 
     private Task ToggleListAsync()
@@ -216,7 +253,7 @@
         if (_draft is not null && _visibleSegment != _draft.Original.Id)
         {
             _visibleSegment = _draft.Original.Id;
-            await Js.InvokeVoidAsync("mtEditor.reveal", _elementId, _items.FindIndex(row => row.Id == _visibleSegment), _items.Count);
+            await Js.InvokeVoidAsync("mtEditor.reveal", _elementId, VisibleRows.ToList().FindIndex(row => row.Id == _visibleSegment), VisibleRows.Count);
         }
         if (_refocusPanel && !_working)
         {
@@ -281,6 +318,7 @@
         finally { _working = false; _loading = false; }
         if (!_disposed)
         {
+            await RememberAsync();
             await OnDirtyChanged.InvokeAsync(IsDirty);
             StateHasChanged();
             if (_refreshPending) { _refreshPending = false; await RefreshAsync(); }
@@ -319,7 +357,20 @@
         _items = rows;
         _nextCursor = cursor;
         _selected.IntersectWith(rows.Select(row => row.Id));
-        if (!IsDirty)
+        if (!_restored)
+        {
+            var saved = await ReadingPosition.LoadAsync(Js, TaskId);
+            var order = saved?.Restore(TaskId, ExtractionRevision);
+            if (order is not null && saved!.Member > 0 && saved.Member <= SourceFiles?.Count) _member = saved.Member;
+            while (_nextCursor is not null && (order > _items.Count ||
+                   order is null && _items.All(row => row.ConfirmationStatus == "confirmed")))
+                await LoadMoreAsync();
+            var first = VisibleRows.FirstOrDefault(row => row.Order == order)
+                ?? VisibleRows.FirstOrDefault(row => row.ConfirmationStatus != "confirmed") ?? VisibleRows.FirstOrDefault();
+            _draft = first is null ? null : new(first);
+            _restored = true;
+        }
+        else if (!IsDirty)
         {
             var current = rows.FirstOrDefault(row => row.Id == _draft?.Original.Id) ?? rows.FirstOrDefault();
             _draft = current is null ? null : new(current);
@@ -409,7 +460,7 @@
     private void SelectLoaded()
     {
         _selected.Clear();
-        _selected.UnionWith(_items.Take(SelectionLimit).Select(row => row.Id));
+        _selected.UnionWith(VisibleRows.Take(SelectionLimit).Select(row => row.Id));
     }
 
     private Task DraftChangedAsync() => OnDirtyChanged.InvokeAsync(IsDirty);
@@ -489,6 +540,7 @@
         if (index >= _items.Count && _nextCursor is not null) await LoadMoreAsync();
         if (index >= 0 && index < _items.Count)
         {
+            if (_member != 0 && !VisibleRows.Contains(_items[index])) _member = 0;
             _draft = new(_items[index]);
         }
         else if (delta > 0)

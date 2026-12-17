@@ -36,4 +36,7 @@
   <data name="Editing" xml:space="preserve"><value>● 未保存</value></data>
   <data name="Failed" xml:space="preserve"><value>操作失败，请重试</value></data>
   <data name="Keys" xml:space="preserve"><value>↑ ↓ 切换分段　Ctrl+S 保存　Ctrl+Enter 确认并下一段　全部快捷键</value></data>
+  <data name="Member" xml:space="preserve"><value>成员文件</value></data>
+  <data name="AllMembers" xml:space="preserve"><value>全部文件</value></data>
+  <data name="FromStart" xml:space="preserve"><value>从头开始</value></data>
 </root>

@@ -4,6 +4,7 @@
 @using MyTranslator.Shared.Services
 @inject ImportExportService Import
 @inject ApiErrorMessageProvider ErrorProvider
+@inject IJSRuntime Js
 @inject NavigationManager Nav
 @inject IStringLocalizer<TaskDashboard> Localizer
 
@@ -17,6 +18,12 @@
         <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">@Localizer["Subtitle"]</MudText>
     </div>
     <div class="mt-tasklist-actions">
+        @if (_last is not null)
+        {
+            <MudButton Color="Color.Primary" Href="@($"/tasks/{_last.TaskId}")" StartIcon="@Icons.Material.Filled.History">
+                @Localizer["Resume", _last.Order]
+            </MudButton>
+        }
         <MudIconButton Icon="@Icons.Material.Filled.Refresh"
                        Color="Color.Default"
                        Disabled="_loading || _loadingMore || _refreshing"
@@ -94,6 +101,10 @@ else
                     }
                     @if (item.Progress is { } progress)
                     {
+                        <MudText Typo="Typo.caption">
+                            @Localizer["Pending", progress.TotalSegments - progress.ConfirmedSegments]
+                            @Localizer["LastActivity", FormatCreatedAt(item.LatestTranslationRun?.FinishedAt ?? item.LatestTranslationRun?.CreatedAt ?? item.CreatedAt)]
+                        </MudText>
                         <ProgressBoard Status="@item.Status" Progress="progress" />
                     }
                     @if (item.LatestTranslationRun is { } run)
@@ -167,8 +178,10 @@ else
     /// <summary>首页加载代次：筛选切换使旧代次分页响应过期，防止旧筛选数据混入新列表。</summary>
     private int _loadGeneration;
 
+    private ReadingPosition? _last;
     protected override async Task OnInitializedAsync()
     {
+        _last = await ReadingPosition.LoadAsync(Js);
         await LoadFirstPageAsync();
         _polling = PollAsync();
     }
