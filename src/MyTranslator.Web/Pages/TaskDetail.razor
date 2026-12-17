@@ -15,12 +15,12 @@
 {
     <ErrorBanner Message="@_loadError" OnRetry="LoadAsync" />
 }
-else if (_summary is null)
+@if (_summary is null && _loadError is null)
 {
     <MudSkeleton Width="100%" Height="120px" />
     <MudSkeleton Width="100%" Height="320px" Class="mt-4" />
 }
-else
+else if (_summary is not null)
 {
     <MudButton OnClick="ChooseLanguageAsync" StartIcon="@Icons.Material.Filled.Translate" Disabled="_choosingLanguage">
         @Localizer["Language"] @(_tmLanguage.CanRun ? $"{_tmLanguage.SourceLanguage ?? Localizer["Auto"]} → {_tmLanguage.TargetLanguage}" : Localizer["Unset"])
@@ -213,18 +213,26 @@ else
         await LoadAsync();
     }
 
+    private int _loadGeneration;
     private async Task LoadAsync()
     {
+        var generation = ++_loadGeneration;
         var requestedTaskId = TaskId;
         _loadError = null;
         try
         {
             var summary = await Import.GetTaskAsync(requestedTaskId);
-            if (requestedTaskId == TaskId) _summary = summary;
+            if (generation != _loadGeneration || requestedTaskId != TaskId) return;
+            if (_editorDirty && _summary?.ExtractionRevision != summary.ExtractionRevision)
+            {
+                _loadError = ErrorProvider.ForError(409, "extraction_revision_changed");
+                return;
+            }
+            _summary = summary;
         }
         catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
         {
-            if (requestedTaskId == TaskId) _loadError = ErrorProvider.ForException(ex);
+            if (generation == _loadGeneration && requestedTaskId == TaskId) _loadError = ErrorProvider.ForException(ex);
         }
     }
 

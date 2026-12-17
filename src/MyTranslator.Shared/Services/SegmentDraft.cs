@@ -5,7 +5,15 @@ namespace MyTranslator.Shared.Services;
 /// <summary>功能验证用编辑模型：标记为只读片段，只有间隙文本可编辑。正式界面可替换渲染而复用此保护边界。</summary>
 public sealed class SegmentDraft
 {
-    public Segment Original { get; }
+    public Segment Original { get; private set; }
+
+    /// <summary>用户看过差异后，保留当前输入，改用同段的最新版本作为保存基准。</summary>
+    public void Rebase(Segment latest)
+    {
+        if (latest.Id != Original.Id) throw new InvalidOperationException();
+        Original = latest;
+    }
+
     public IReadOnlyList<DraftPart> Parts { get; }
     public string? TargetText => Parts.Where(part => part.Markup is null).All(part => string.IsNullOrWhiteSpace(part.Text))
         ? null : string.Concat(Parts.Select(part => part.Text));

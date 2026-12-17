@@ -21,4 +21,10 @@
   <data name="Selection" xml:space="preserve"><value>已选 {0} / {1} · 无译文 {2} · 上限 {3}</value></data>
   <data name="Limit" xml:space="preserve"><value>最多选择 {0} 段，请先取消部分勾选。</value></data>
   <data name="ClearSelection" xml:space="preserve"><value>清除选择</value></data>
+  <data name="LocalDraft" xml:space="preserve"><value>本地草稿</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>最新保存译文 · 版本 {0}</value></data>
+  <data name="Rebase" xml:space="preserve"><value>保留草稿重新编辑</value></data>
+  <data name="CopyDraft" xml:space="preserve"><value>复制草稿</value></data>
+  <data name="Copied" xml:space="preserve"><value>已复制草稿</value></data>
+  <data name="CopyFailed" xml:space="preserve"><value>复制失败，请手动复制。</value></data>
 </root>

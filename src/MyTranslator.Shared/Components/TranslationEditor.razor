@@ -36,6 +36,21 @@
             @if (_working) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ms-2" /> }
         </MudStack>
     </div>
+    @if ((_conflict is not null || _stale) && _draft is not null)
+    {
+        <MudPaper Outlined="true" Class="pa-3" role="alert">
+            <MudStack Row="true">
+                <MudTextField T="string" ReadOnly="true" Lines="3" Label="@L["LocalDraft"]" Value="@_draft.TargetText" />
+                @if (_conflict is not null)
+                {
+                    <MudTextField T="string" ReadOnly="true" Lines="3" Label="@L["ServerVersion", _conflict.Version]" Value="@_conflict.TargetText" />
+                    <MudButton OnClick="RebaseAsync">@L["Rebase"]</MudButton>
+                }
+            </MudStack>
+            <MudButton OnClick="CopyDraftAsync">@L["CopyDraft"]</MudButton>
+            <MudButton OnClick="DiscardAndRefreshAsync" Color="Color.Error">@L["Refresh"]</MudButton>
+        </MudPaper>
+    }
     @if (_error is not null) { <ErrorBanner Message="@_error" OnRetry="RetryAsync" /> }
     @if (_diagnosticsError is not null) { <ErrorBanner Message="@_diagnosticsError" OnRetry="RefreshDiagnosticsAsync" /> }
     @if (_loading) { <MudSkeleton Height="300px" /> }
@@ -72,7 +87,7 @@
                                 {
                                     <TermHint Items="TermsFor(segment)" LanguageReady="Language.IsComplete" />
                                 }
-                                <TmComparisonPanel TaskId="TaskId" ExtractionRevision="ExtractionRevision" Segment="segment" Language="Language"
+                                <TmComparisonPanel HasDirtyEdit="IsDirty" TaskId="TaskId" ExtractionRevision="ExtractionRevision" Segment="segment" Language="Language"
                                                    OnRevisionChanged="RefreshAsync" OnSegmentStale="RefreshAsync" />
                             </References>
                         </SegmentEditorPanel>
@@ -108,6 +123,23 @@
     private List<Segment> _items = [];
     private readonly HashSet<Guid> _selected = [];
     private SegmentDraft? _draft;
+    private Segment? _conflict;
+
+    private async Task RebaseAsync()
+    {
+        if (_draft is null || _conflict is null || _stale) return;
+        _draft.Rebase(_conflict);
+        _conflict = null;
+        _error = null;
+        _refocusPanel = true;
+        await DraftChangedAsync();
+    }
+
+    private async Task CopyDraftAsync()
+    {
+        var copied = await Js.InvokeAsync<bool>("mtStorage.copyText", _draft?.TargetText ?? "");
+        Snackbar.Add(L[copied ? "Copied" : "CopyFailed"], copied ? Severity.Success : Severity.Error);
+    }
     private SegmentEditorPanel? _panel;
     private string? _nextCursor;
     private double _splitRatio = SplitLayout.DefaultRatio;
@@ -133,7 +165,7 @@
     private string? _diagnosticsError;
     private Func<Task>? _retry;
     private bool IsDirty => _draft?.IsDirty == true;
-    private bool Locked => _working || Busy || _stale;
+    private bool Locked => _working || Busy || _stale || _conflict is not null;
 
     protected override Task OnInitializedAsync()
     {
@@ -208,7 +240,14 @@
         catch (OperationCanceledException) { }
         catch (Exception exception) when (exception is ApiErrorException or HttpRequestException)
         {
-            _error = Errors.ForException(exception);
+            if (exception is ApiErrorException { Code: "segment_version_conflict" })
+            {
+                try { await ReloadCoreAsync(); }
+                catch (Exception ex) when (ex is HttpRequestException or ApiErrorException)
+                { _error = Errors.ForException(ex); }
+            }
+            if (exception is ApiErrorException { Code: "extraction_revision_changed" }) _stale = true;
+            _error ??= Errors.ForException(exception);
             Snackbar.Add(_error, Severity.Error);
         }
         finally { _working = false; _loading = false; }
@@ -220,7 +259,7 @@
         }
     }
 
-    private Task RetryAsync() => RunAsync(_retry ?? ReloadCoreAsync);
+    private Task RetryAsync() => _stale || _conflict is not null ? RefreshAsync() : RunAsync(_retry ?? ReloadCoreAsync);
     private Task SaveAsync() => RunAsync(() => SaveCoreAsync());
     private Task ConfirmCurrentAsync() => RunAsync(() => SaveCoreAsync("confirmed"));
     private Task UnconfirmCurrentAsync() => RunAsync(() => SaveCoreAsync("translated"));
@@ -257,8 +296,12 @@
             var current = rows.FirstOrDefault(row => row.Id == _draft?.Original.Id) ?? rows.FirstOrDefault();
             _draft = current is null ? null : new(current);
         }
-        else if (rows.FirstOrDefault(row => row.Id == _draft!.Original.Id)?.Version != _draft!.Original.Version)
+        else if (rows.FirstOrDefault(row => row.Id == _draft!.Original.Id) is { } latest &&
+                 latest.Version != _draft!.Original.Version)
+        {
+            _conflict = latest;
             _error = Errors.ForError(409, "segment_version_conflict");
+        }
         await RefreshDiagnosticsAsync();
     }
 
@@ -350,6 +393,7 @@
     {
         if (_working || Busy || IsDirty && !await ConfirmAsync(L["DiscardPrompt"])) return;
         _draft = null;
+        _conflict = null;
         await OnDirtyChanged.InvokeAsync(false);
         if (_stale) { await OnRevisionChanged.InvokeAsync(); return; }
         await RefreshAsync();

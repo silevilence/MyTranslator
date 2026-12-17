@@ -11,6 +11,19 @@ namespace MyTranslator.Shared.Tests;
 public sealed class SegmentEditingTests
 {
     [Fact]
+    public void 仅能在原分段最新版本上重新编辑草稿()
+    {
+        var id = Guid.NewGuid();
+        var draft = new SegmentDraft(new Segment { Id = id, Version = 1, TargetText = "50" });
+        draft.SetText(0, "75");
+        Assert.Throws<InvalidOperationException>(() => draft.Rebase(new Segment { Id = Guid.NewGuid() }));
+        draft.Rebase(new Segment { Id = id, Version = 2, TargetText = "55" });
+        Assert.Equal(2, draft.Original.Version);
+        Assert.Equal("75", draft.TargetText);
+        Assert.True(draft.IsDirty);
+    }
+
+    [Fact]
     public void DraftProtectsMarkupAndPreservesTextExactly()
     {
         var original = new Segment { Id = Guid.NewGuid(), Version = 4, SourceText = "<x1>Hello</x1>", TargetText = " <x1>你好</x1> ",

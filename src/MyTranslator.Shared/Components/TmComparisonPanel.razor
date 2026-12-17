@@ -1,4 +1,5 @@
 @namespace MyTranslator.Shared.Components
+@implements IDisposable
 @inject TmComparisonService Tm
 @inject ApiErrorMessageProvider ErrorProvider
 @inject IStringLocalizer<TmComparisonPanel> Localizer
@@ -103,6 +104,15 @@ else
     private bool _loading;
     private Guid? _diffEntryId;
     private int _loadGeneration;
+    private CancellationTokenSource? _request;
+    public void Dispose() => CancelRequest();
+    private void CancelRequest()
+    {
+        _loadGeneration++;
+        _request?.Cancel();
+        _request?.Dispose();
+        _request = null;
+    }
 
     /// <summary>最近一次已发出的请求参数；参数完全一致时不重复请求。</summary>
     private (int Revision, Guid SegmentId, int Version, LanguagePair Language)? _lastKey;
@@ -139,12 +149,12 @@ else
 
     protected override void OnParametersSet()
     {
-        if (HasDirtyEdit)
+        if (HasDirtyEdit || !LanguagesReady)
         {
             // 脏标记：不把旧服务端告警显示为当前结论（§9.1 第 6 步）；作废在途请求
             if (_loading || _result is not null || _error is not null)
             {
-                _loadGeneration++;
+                CancelRequest();
                 _loading = false;
                 _result = null;
                 _error = null;
@@ -154,11 +164,6 @@ else
             // 脏态结束（保存/取消编辑）时即使分段版本等 key 未变也强制重载：
             // 否则 _lastKey 命中并提前返回，面板将停留在已清空的骨架状态
             _lastKey = null;
-            return;
-        }
-
-        if (!LanguagesReady)
-        {
             return;
         }
 
@@ -187,6 +192,8 @@ else
         }
 
         // 代次守卫：参数连续变化时丢弃过期响应（与运行面板同一约定）
+        CancelRequest();
+        _request = new();
         var generation = ++_loadGeneration;
         _loading = true;
         _error = null;
@@ -201,7 +208,7 @@ else
                 Segment.Version,
                 Language.SourceLanguage!.Trim(),
                 Language.TargetLanguage!.Trim(),
-                cancellationToken: default);
+                cancellationToken: _request.Token);
             if (generation != _loadGeneration)
             {
                 return;
@@ -211,6 +218,7 @@ else
             // 默认展开第一条（服务端排序最高相似）的逐字对比
             _diffEntryId = result.Items.Count > 0 ? result.Items[0].EntryId : null;
         }
+        catch (OperationCanceledException) when (generation != _loadGeneration) { }
         catch (ApiErrorException ex) when (ex.Code == "extraction_revision_changed")
         {
             if (generation != _loadGeneration)
