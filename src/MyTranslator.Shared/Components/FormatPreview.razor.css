@@ -1,0 +1,5 @@
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bold { font-weight: 700; }
+.italic { font-style: italic; }
+.epub { font-family: serif; line-height: 1.8; }
+.srt, .vtt { text-align: center; background: var(--mud-palette-background-gray); padding: 8px; }

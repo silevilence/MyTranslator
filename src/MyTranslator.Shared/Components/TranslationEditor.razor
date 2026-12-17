@@ -204,7 +204,7 @@
     private bool _detailCollapsed;
     private int _member;
     private int _order = 1;
-    private int CurrentOrder => _draft?.Original.Order ?? 0;
+    public int CurrentOrder => _draft?.Original.Order ?? 0;
     private bool _search, _window;
     private string? _source, _target, _status, _issue, _severity, _matches;
     private static readonly string[][] Filters =
@@ -223,6 +223,14 @@
     }
 
     private Task NextUnconfirmedAsync() => RunAsync(() => LocateCoreAsync(CurrentOrder, 1, false, "unconfirmed"));
+    public async Task<bool> RestorePositionAsync(int order)
+    {
+        if (Locked || IsDirty) return false;
+        ResetSearch();
+        await JumpAsync(order);
+        return !_disposed && _error is null && CurrentOrder == order;
+    }
+
     public Task JumpAsync(int order) => RunAsync(() => LocateCoreAsync(order, 0, false));
     private Task LocateAsync(int order, int direction) => RunAsync(() => LocateCoreAsync(order, direction, true));
 

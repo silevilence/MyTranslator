@@ -54,7 +54,9 @@ else
         <RowTemplate>
             <MudTd><MudButton OnClick="() => OnLocate.InvokeAsync(context.Order)">@context.Order</MudButton></MudTd>
             <MudTd>@context.SourceText</MudTd>
-            <MudTd>@context.TargetText</MudTd>
+            <MudTd>
+                <FormatPreview Row="context" Format="@FileFormatPresentation.ForSegment(Summary.FileType, Summary.Files, context)" />
+            </MudTd>
         </RowTemplate>
     </MudTable>
 }

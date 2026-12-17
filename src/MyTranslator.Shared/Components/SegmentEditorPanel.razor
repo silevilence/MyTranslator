@@ -45,6 +45,7 @@
                 <MudIcon Icon="@Icons.Material.Filled.Subtitles" Color="Color.Info" Size="Size.Small" />
                 <div>
                     <MudText Typo="Typo.body2">@L[SourceFileType == "srt" ? "SrtEditing" : "VttEditing"]</MudText>
+                    <SubtitleTiming Row="Draft.Original" Text="@Draft.TargetText" />
                     <MudText Typo="Typo.caption">@L["SubtitleEditingHint"]</MudText>
                 </div>
             </div>

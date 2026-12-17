@@ -141,6 +141,11 @@ public static class WorkbenchEndpoints
 {
     public static void MapWorkbenchEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/tasks/{id:guid}/position", (Guid id, int extractionRevision, WorkbenchService service, CancellationToken ct)
+            => service.ReadPositionAsync(id, extractionRevision, ct));
+        app.MapPut("/api/tasks/{id:guid}/position", (Guid id, WorkPosition request, SegmentEditingService editing,
+            TaskOperationLock taskLock, WorkbenchService service, CancellationToken ct)
+            => service.SavePositionAsync(id, request, editing, taskLock, ct));
         app.MapGet("/api/tasks/{id:guid}/segments/{segmentId:guid}/history", (Guid id, Guid segmentId, int extractionRevision,
             SegmentHistory history, CancellationToken ct) => history.ReadAsync(id, segmentId, extractionRevision, ct));
         app.MapPut("/api/tasks/{id:guid}/segments/{segmentId:guid}/decision", (Guid id, Guid segmentId, DecisionRequest request,

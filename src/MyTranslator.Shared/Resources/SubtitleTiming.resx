@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Time" xml:space="preserve"><value>{0} → {1} · {2:0.###} 秒</value></data>
+  <data name="Rate" xml:space="preserve"><value>{0} 字 · {1:0.0} 字/秒（按 Unicode 码点计，排除空白和保护标记，超过 15 字/秒提醒）</value></data>
+  <data name="Fast" xml:space="preserve"><value>建议精简</value></data>
+  <data name="Unknown" xml:space="preserve"><value>旧分段未记录时间，无法计算阅读速度。</value></data>
+</root>

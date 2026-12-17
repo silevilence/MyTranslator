@@ -137,7 +137,8 @@ internal static partial class SubtitleExtraction
             result.Append($"</x{opened.Item.Id}>");
         }
         if (stack.Count != 0) throw ParseError(type, cue, line);
-        return ExtractedUnit.Segment(result.ToString(), MarkupExtraction.Serialize(items));
+        return ExtractedUnit.Segment(result.ToString(), MarkupExtraction.Serialize(items))
+            with { SubtitleStartMs = start, SubtitleEndMs = end };
     }
 
     internal static bool IsPlainBodyValid(string text, bool allowMarkup = false)

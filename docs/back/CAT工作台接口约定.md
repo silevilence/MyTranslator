@@ -34,3 +34,9 @@ POST /api/tasks/{id}/segments/{segmentId}/references 接受 extractionRevision�
 POST /api/exchange。sourceLanguage、targetLanguage 为明确且不同的语言。glossaryId 为空选择翻译记忆库，否则指定一本术语表。省略 content 导出所选语言对，返回 content 字符串。传入 content 先预览，显式 apply=true 才在事务中重新核对并新增。响应 items 每行 source、target、status（ready 可导入，duplicate、conflict、language、invalid 分别跳过重复、同源异译或属性冲突、语言不符、格式或标记不兼容），created 和 skipped 为新增及跳过数。不覆盖已有条目。格式无效返回 400 invalid_exchange。
 
 UTF-8 TMX 1.4 支持每个 tu 两种 xml:lang 的纯文本 seg，标记表由 prop type="x-mytranslator-markup" 携带，内联元素跳过。术语使用 UTF-8 JSON 数组，字段与创建术语一致，导入目标由请求指定。界面单文件上限 4 MiB。
+
+## 格式辅助与可选位置
+
+新提取的字幕分段增加只读 subtitleStartMs、subtitleEndMs（毫秒，其他格式及旧记录可空），不参与重建。界面以非空白 Unicode 标量数（排除受保护引用）除以秒数，仅在超过 15 字/秒时提醒，不阻止导出。双语通读为分段内容预览，不执行原始标记或脚本。
+
+GET /api/tasks/{id}/position?extractionRevision=1 返回 version 及 position（无记录或来自旧修订时为 null）。PUT 同路径提交 extractionRevision、order、sourceLanguage、targetLanguage 和上次读取的 version，写入后 version 加一。任务内共享，手动读写，语言必须明确。不传草稿。修订变化和活动运行沿用 409，位置并发变化返回 409 position_changed，段不存在返回 404 segment_not_found。

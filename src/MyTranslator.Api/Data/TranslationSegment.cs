@@ -2,6 +2,8 @@ namespace MyTranslator.Api.Data;
 
 public sealed class TranslationSegment
 {
+    public long? SubtitleEndMs { get; set; }
+    public long? SubtitleStartMs { get; set; }
     public string? DecisionsJson { get; set; }
     public string? HistoryJson { get; set; }
     public Guid Id { get; set; }

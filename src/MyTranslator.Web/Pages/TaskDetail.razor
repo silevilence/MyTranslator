@@ -62,6 +62,12 @@ else if (_summary is not null)
                 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
                     <code class="mt-mono">@_summary.TaskId</code>
                 </MudText>
+                @if (_tool == "File")
+                {
+                    <RemotePositionPanel @key="(TaskId, _summary.ExtractionRevision)" TaskId="TaskId" Revision="_summary.ExtractionRevision"
+                        Order="@(_segmentList?.CurrentOrder ?? 0)" Language="EffectiveLanguage" OnRestore="RestoreAsync"
+                        Disabled="_editorDirty || _translationRunActive || _reviewRunActive || _referenceBlocked" />
+                }
                 <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
                     <div class="mt-task-header">
                         <div class="mt-task-header-left">
@@ -212,6 +218,15 @@ else if (_summary is not null)
         _returnToChecks = _tool == "Delivery";
         CloseTool();
         await _segmentList.JumpAsync(order);
+    }
+
+    private async Task RestoreAsync(RemotePositionPanel.Position position)
+    {
+        var task = TaskId;
+        if (_segmentList is null || _editorDirty || !await _segmentList.RestorePositionAsync(position.Order) || TaskId != task) return;
+        _tmLanguage = new(position.SourceLanguage, position.TargetLanguage);
+        CloseTool();
+        await TaskLanguagePairStore.SaveAsync(Js, task, _tmLanguage);
     }
 
     private void CloseTool() => _tool = null;

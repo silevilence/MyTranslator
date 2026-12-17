@@ -107,4 +107,10 @@
   <ItemGroup>
     <EmbeddedResource Update="Resources\ExchangePanel.resx"><LogicalName>MyTranslator.Shared.Components.ExchangePanel.resources</LogicalName></EmbeddedResource>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\SubtitleTiming.resx"><LogicalName>MyTranslator.Shared.Components.SubtitleTiming.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\RemotePositionPanel.resx"><LogicalName>MyTranslator.Shared.Components.RemotePositionPanel.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
 </Project>

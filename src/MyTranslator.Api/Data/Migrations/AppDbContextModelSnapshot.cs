@@ -534,6 +534,8 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationSegment", b =>
                 {
+                    b.Property<long?>("SubtitleEndMs").HasColumnType("INTEGER");
+                    b.Property<long?>("SubtitleStartMs").HasColumnType("INTEGER");
                     b.Property<string>("DecisionsJson").HasColumnType("TEXT");
                     b.Property<string>("HistoryJson").HasColumnType("TEXT");
                     b.Property<string>("SourceFileName").HasColumnType("TEXT");
@@ -710,6 +712,7 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationTask", b =>
                 {
+                    b.Property<string>("WorkPositionJson").HasColumnType("TEXT");
                     b.Property<DateTimeOffset?>("LastActivityAt").HasColumnType("TEXT");
                     b.Property<Guid?>("GlossaryId").HasColumnType("TEXT");
                     b.Property<string>("BackgroundInformation").HasColumnType("TEXT");

@@ -1,0 +1,61 @@
+@namespace MyTranslator.Shared.Components
+@inject WorkbenchClient Client
+@inject ApiErrorMessageProvider Errors
+@inject IStringLocalizer<RemotePositionPanel> L
+@implements IDisposable
+
+<MudText Typo="Typo.caption">@L["Info"]</MudText>
+<MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+    <MudButton Disabled="_busy" OnClick="() => RequestAsync(false)">@L["Read"]</MudButton>
+    @if (_state is not null)
+    {
+        <MudText role="status">@(_state.Position is { } pos ? L["Position", pos.Order, pos.SourceLanguage, pos.TargetLanguage] : L["Empty"])</MudText>
+        <MudButton Disabled="Disabled || _busy || !Language.CanConfirm || Order == 0" OnClick="() => RequestAsync(true)">@L["Save"]</MudButton>
+        @if (_state.Position is { } saved)
+        {
+            <MudButton Disabled="Disabled || _busy" OnClick="() => OnRestore.InvokeAsync(saved)">@L["Restore"]</MudButton>
+        }
+    }
+</MudStack>
+@if (_error is not null) { <MudAlert Severity="Severity.Error">@_error</MudAlert> }
+
+@code {
+    /// <summary>任务标识。</summary>
+    [Parameter] public Guid TaskId { get; set; }
+    /// <summary>提取修订。</summary>
+    [Parameter] public int Revision { get; set; }
+    /// <summary>当前序号。</summary>
+    [Parameter] public int Order { get; set; }
+    /// <summary>当前语言。</summary>
+    [Parameter, EditorRequired] public required LanguagePair Language { get; set; }
+    /// <summary>编辑中禁止切换。</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>用户确认恢复。</summary>
+    [Parameter] public EventCallback<Position> OnRestore { get; set; }
+    public sealed record Position(int Order, string SourceLanguage, string TargetLanguage);
+    private sealed record Snapshot(int Version, Position? Position);
+    private Snapshot? _state;
+    private string? _error;
+    private bool _busy;
+    private readonly CancellationTokenSource _cts = new();
+
+    private async Task RequestAsync(bool save)
+    {
+        _busy = true;
+        _error = null;
+        var path = $"tasks/{TaskId}/position";
+        try
+        {
+            _state = save
+                ? await Client.RequestAsync<Snapshot>(path, new { extractionRevision = Revision, _state!.Version,
+                    Order, Language.SourceLanguage, Language.TargetLanguage }, _cts.Token, HttpMethod.Put)
+                : await Client.RequestAsync<Snapshot>($"{path}?extractionRevision={Revision}", ct: _cts.Token);
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { _state = null; _error = Errors.ForException(ex); }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
+}

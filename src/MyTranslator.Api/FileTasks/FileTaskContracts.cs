@@ -72,7 +72,7 @@ public sealed record SegmentResponse(
     JsonElement MarkupTable,
     JsonElement? Chapter,
     IReadOnlyList<ReviewCommentResponse> ReviewComments,
-    string? SourceFileName = null);
+    string? SourceFileName = null, long? SubtitleStartMs = null, long? SubtitleEndMs = null);
 
 public sealed record ReviewCommentResponse(
     string Severity,

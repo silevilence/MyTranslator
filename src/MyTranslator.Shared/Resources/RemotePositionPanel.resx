@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Read" xml:space="preserve"><value>读取共享位置</value></data>
+  <data name="Empty" xml:space="preserve"><value>本修订尚未保存位置</value></data>
+  <data name="Save" xml:space="preserve"><value>共享当前位置</value></data>
+  <data name="Restore" xml:space="preserve"><value>转到此位置</value></data>
+  <data name="Info" xml:space="preserve"><value>同一任务的设备可手动共享语言和段号，不上传草稿。请先保存修改、选择明确语言，再共享位置。</value></data>
+  <data name="Position" xml:space="preserve"><value>已共享第 {0} 段 · {1} → {2}</value></data>
+</root>

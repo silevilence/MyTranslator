@@ -297,4 +297,5 @@
   <data name="invalid_search" xml:space="preserve"><value>筛选条件无效，请重新选择。</value></data>
   <data name="invalid_decision" xml:space="preserve"><value>请选择有效的处理方式。</value></data>
   <data name="invalid_exchange" xml:space="preserve"><value>请检查资料格式、语言和所选术语表。</value></data>
+  <data name="position_changed" xml:space="preserve"><value>另一台设备已更新工作位置，请重新读取。</value></data>
 </root>

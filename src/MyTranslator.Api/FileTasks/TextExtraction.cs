@@ -201,7 +201,7 @@ internal sealed record ExtractedUnit(
     bool IsSegment,
     string Text,
     string MarkupTableJson,
-    string ProtectedType)
+    string ProtectedType, long? SubtitleStartMs = null, long? SubtitleEndMs = null)
 {
     public static ExtractedUnit Segment(string text, string markupTableJson = "[]") =>
         new(true, text, markupTableJson, string.Empty);

@@ -24,6 +24,9 @@ public sealed class SubtitleApiTests
         using var factory = new ApiFactory("Development", null, translationProvider: model);
         using var client = Client(factory);
         var id = (await Import(client, Encoding.UTF8.GetBytes(type == "srt" ? Srt : Vtt), "a." + type)).GetProperty("taskId").GetGuid();
+        var first = (await Segments(client, id)).First();
+        Assert.Equal(1000, first.GetProperty("subtitleStartMs").GetInt64());
+        Assert.Equal(4000, first.GetProperty("subtitleEndMs").GetInt64());
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -313,6 +316,9 @@ public sealed class SubtitleApiTests
         using var factory = new ApiFactory("Development", null, translationProvider: new SubtitleChatClient(true));
         using var client = Client(factory);
         var id = (await Import(client, Encoding.UTF8.GetBytes(Srt), "a.srt")).GetProperty("taskId").GetGuid();
+        var first = (await Segments(client, id)).First();
+        Assert.Equal(1000, first.GetProperty("subtitleStartMs").GetInt64());
+        Assert.Equal(4000, first.GetProperty("subtitleEndMs").GetInt64());
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

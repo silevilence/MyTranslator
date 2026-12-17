@@ -1,0 +1,21 @@
+@namespace MyTranslator.Shared.Components
+@using System.Text
+@inject IStringLocalizer<SubtitleTiming> L
+@if (Row.SubtitleStartMs is long start && Row.SubtitleEndMs is long end && end > start)
+{
+    var seconds = (end - start) / 1000d;
+    var count = MarkupReferenceParser.Parse(Text ?? "", Row.MarkupTable)
+        .Where(part => part.Item is null).Sum(part => part.Text.EnumerateRunes().Count(r => !Rune.IsWhiteSpace(r)));
+    <MudText Typo="Typo.body2" Class="mt-mono">@L["Time", Stamp(start), Stamp(end), seconds]</MudText>
+    <MudText Typo="Typo.caption">@L["Rate", count, count / seconds]</MudText>
+    @if (count / seconds > 15) { <MudText Color="Color.Warning">@L["Fast"]</MudText> }
+}
+else { <MudText Typo="Typo.caption">@L["Unknown"]</MudText> }
+
+@code {
+    /// <summary>原始时间与只读标记。</summary>
+    [Parameter, EditorRequired] public required Segment Row { get; set; }
+    /// <summary>当前译文或草稿。</summary>
+    [Parameter] public string? Text { get; set; }
+    private static string Stamp(long ms) => $"{ms / 3600000:00}:{ms / 60000 % 60:00}:{ms / 1000 % 60:00}.{ms % 1000:000}";
+}

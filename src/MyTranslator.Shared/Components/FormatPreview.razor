@@ -1,0 +1,37 @@
+@namespace MyTranslator.Shared.Components
+@if (Row.SourceFileName is not null) { <MudText Typo="Typo.caption">@Row.SourceFileName</MudText> }
+@if (Row.Chapter is { } chapter) { <MudText Typo="Typo.h3">@(chapter.Title ?? chapter.ResourcePath)</MudText> }
+@if (FileFormatPresentation.IsSubtitle(Format)) { <SubtitleTiming Row="Row" Text="@Row.TargetText" /> }
+@{ int bold = 0, italic = 0; }
+<div class="preview @Format">
+    @foreach (var part in MarkupReferenceParser.Parse(Row.TargetText ?? "", Row.MarkupTable))
+    {
+        if (part.Item is null)
+        {
+            <span class="@(bold > 0 ? "bold" : null) @(italic > 0 ? "italic" : null)">@part.Text</span>
+        }
+        else if (part.Item.OpeningText?.ToLowerInvariant() is "<b>" or "<strong>" or "**" or "__")
+        {
+            bold += part.Kind == MarkupReferenceKind.Open ? 1 : -1;
+        }
+        else if (part.Item.OpeningText?.ToLowerInvariant() is "<i>" or "<em>" or "*" or "_")
+        {
+            italic += part.Kind == MarkupReferenceKind.Open ? 1 : -1;
+        }
+        else if (part.Item.OriginalText?.ToLowerInvariant() is "<br>" or "<br/>" or "<br />")
+        {
+            <br />
+        }
+        else
+        {
+            <SegmentMarkupViewer Text="@part.Text" MarkupTable="Row.MarkupTable" />
+        }
+    }
+</div>
+
+@code {
+    /// <summary>已保存分段。</summary>
+    [Parameter, EditorRequired] public required Segment Row { get; set; }
+    /// <summary>成员实际格式。</summary>
+    [Parameter] public string? Format { get; set; }
+}

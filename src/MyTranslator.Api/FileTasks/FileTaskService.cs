@@ -953,6 +953,8 @@ public sealed partial class FileTaskService(
                     Order = segmentOrder,
                     SourceUnitOrder = sourceUnitOrder,
                     SourceText = unit.Text,
+                    SubtitleStartMs = unit.SubtitleStartMs,
+                    SubtitleEndMs = unit.SubtitleEndMs,
                     MarkupTableJson = unit.MarkupTableJson,
                     ChapterJson = chapterJson,
                     TemplateToken = token
@@ -1096,7 +1098,7 @@ public sealed partial class FileTaskService(
                     comment.Issue,
                     comment.Suggestion, MyTranslator.Api.TaskOperations.SegmentHistory.Decision(segment, comment)))
                 .ToArray(),
-            segment.SourceFileName);
+            segment.SourceFileName, segment.SubtitleStartMs, segment.SubtitleEndMs);
     }
 
     private static ProtectedBlockResponse ToResponse(ProtectedBlock block)

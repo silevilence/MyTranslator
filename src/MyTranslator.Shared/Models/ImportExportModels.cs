@@ -119,6 +119,8 @@ public sealed record Chapter
 /// <summary>可译分段（§6 契约）。</summary>
 public sealed record Segment
 {
+    public long? SubtitleStartMs { get; init; }
+    public long? SubtitleEndMs { get; init; }
     /// <summary>多文件任务中该分段所属原文件。</summary>
     public string? SourceFileName { get; init; }
     public Guid Id { get; init; }

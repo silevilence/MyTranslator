@@ -51,6 +51,22 @@ public sealed class WorkbenchTests
     }
 
     [Fact]
+    public async Task 跨设备位置须匹配修订和上次读取的版本()
+    {
+        using var factory = new ApiFactory();
+        using var client = RuleCheckTests.CreateClient(factory);
+        var id = await RuleCheckTests.ImportAsync(client, "A\n\nB");
+        var url = $"/api/tasks/{id}/position";
+        var get = url + "?extractionRevision=1";
+        Assert.Equal(JsonValueKind.Null, (await client.GetFromJsonAsync<JsonElement>(get)).GetProperty("position").ValueKind);
+        var save = new { extractionRevision = 1, version = 0, order = 2, sourceLanguage = "en", targetLanguage = "zh" };
+        (await client.PutAsJsonAsync(url, save)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(url, save)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(url + "?extractionRevision=2")).StatusCode);
+        Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>(get)).GetProperty("position").GetProperty("order").GetInt32());
+    }
+
+    [Fact]
     public async Task 重复句同步校验全部目标版本()
     {
         using var factory = new ApiFactory();
