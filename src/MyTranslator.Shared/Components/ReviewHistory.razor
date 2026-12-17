@@ -1,0 +1,114 @@
+@namespace MyTranslator.Shared.Components
+@implements IDisposable
+@inject WorkbenchClient Client
+@inject ApiErrorMessageProvider Errors
+@inject IStringLocalizer<ReviewHistory> L
+
+@if (_error is not null) { <ErrorBanner Message="@_error" OnRetry="LoadAsync" /> }
+else if (_data is null) { <MudSkeleton Height="48px" /> }
+else if (History)
+{
+    <MudText Typo="Typo.h2">@L["Version", Row.Version]</MudText>
+    <MudText>@Row.TargetText</MudText>
+    @foreach (var edit in _data.Edits.Reverse())
+    {
+        <MudText Typo="Typo.caption">@L["Version", edit.Version] · @L[edit.Action]</MudText>
+        <MudText>@edit.TargetText</MudText>
+    }
+    @foreach (var review in _data.Reviews)
+    {
+        <MudText Typo="Typo.body2">@L[review.State] · @review.TargetText</MudText>
+        <ReviewPanel Comments="review.Comments" />
+    }
+}
+else
+{
+    var latest = _data.Reviews.FirstOrDefault();
+    var active = _data.Reviews.FirstOrDefault(r => r.State is not ("failed" or "processing"));
+    <MudText Typo="Typo.body2" role="status">@L[latest?.State ?? "none"]</MudText>
+    @if (active is not null)
+    {
+        <MudText Typo="Typo.caption">@L["Reviewed", active.TargetText]</MudText>
+        @if (latest != active) { <MudText Typo="Typo.caption">@L["Previous"]</MudText> }
+        @if (Row.ReviewComments.Count == 0) { <MudText>@L["Empty"]</MudText> }
+        @foreach (var (comment, index) in Row.ReviewComments.Select((value, index) => (value, index)))
+        {
+            <ReviewSeverity Level="@comment.Severity" />
+            <MudText>@comment.Issue</MudText>
+            <MudText Typo="Typo.body2">@comment.Suggestion</MudText>
+            @foreach (var action in comment.Decision is null ? new[] { "handled", "keep" } : new[] { "undo" })
+            {
+                @if (comment.Decision is not null) { <MudText Typo="Typo.caption">@L[comment.Decision]</MudText> }
+                <MudButton Disabled="Disabled || _busy" Size="Size.Small" Color="Color.Primary"
+                           OnClick="() => DecideAsync(active.RunId, index, action)">@L[action]</MudButton>
+            }
+        }
+    }
+}
+
+@code {
+    /// <summary>所属任务。</summary>
+    [Parameter] public Guid TaskId { get; set; }
+    /// <summary>当前修订。</summary>
+    [Parameter] public int Revision { get; set; }
+    /// <summary>当前保存版本。</summary>
+    [Parameter, EditorRequired] public required Segment Row { get; set; }
+    /// <summary>展示所有历史记录。</summary>
+    [Parameter] public bool History { get; set; }
+    /// <summary>存在草稿或互斥运行。</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>处理记录保存成功。</summary>
+    [Parameter] public EventCallback<Segment> OnChanged { get; set; }
+    private sealed record Edit(int Version, string? TargetText, string Action);
+    private sealed record Review(Guid RunId, string State, string TargetText, ReviewComment[] Comments);
+    private sealed record Snapshot(int Version, Edit[] Edits, Review[] Reviews);
+    private Snapshot? _data;
+    private Segment? _loaded;
+    private CancellationTokenSource? _request;
+    private string? _error;
+    private bool _busy;
+    private string Path => $"tasks/{TaskId}/segments/{Row.Id}";
+
+    protected override Task OnParametersSetAsync() => _loaded == Row ? Task.CompletedTask : LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loaded = Row;
+        _data = null;
+        _error = null;
+        Dispose();
+        _request = new();
+        var token = _request.Token;
+        try
+        {
+            var data = await Client.RequestAsync<Snapshot>($"{Path}/history?extractionRevision={Revision}", ct: token);
+            if (token.IsCancellationRequested) return;
+            if (data.Version != Row.Version) _error = Errors.ForError(409, "segment_version_conflict");
+            else _data = data;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { if (!token.IsCancellationRequested) _error = Errors.ForException(ex); }
+    }
+
+    private async Task DecideAsync(Guid runId, int position, string action)
+    {
+        if (_busy || Disabled) return;
+        _busy = true;
+        var token = _request!.Token;
+        try
+        {
+            var updated = await Client.RequestAsync<Segment>($"{Path}/decision", new
+            {
+                extractionRevision = Revision, Row.Version, runId, position, decision = action == "undo" ? null : action
+            }, token, HttpMethod.Put);
+            if (!token.IsCancellationRequested) await OnChanged.InvokeAsync(updated);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { if (!token.IsCancellationRequested) _error = Errors.ForException(ex); }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() { _request?.Cancel(); _request?.Dispose(); _request = null; }
+}

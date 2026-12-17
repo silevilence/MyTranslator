@@ -6,6 +6,7 @@ namespace MyTranslator.Shared.Models;
 /// </summary>
 public sealed record ReviewComment
 {
+    public string? Decision { get; init; }
     /// <summary>`high` / `medium` / `low`；服务端已将非法值兜底为 `medium`。</summary>
     public string? Severity { get; init; }
 

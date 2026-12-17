@@ -48,9 +48,9 @@
                              Icon="@(context.ConfirmationStatus == "confirmed" ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Pending)">
                         @L[context.ConfirmationStatus ?? "pending"]
                     </MudChip>
-                    @if (context.ReviewComments.Count > 0)
+                    @if (context.ReviewComments.FirstOrDefault(c => c.Decision is null) is { } opinion)
                     {
-                        <ReviewSeverity Level="@context.ReviewComments[0].Severity" />
+                        <ReviewSeverity Level="@opinion.Severity" />
                     }
                     @if (Diagnostics is not null) { @Diagnostics(context) }
                 </div>

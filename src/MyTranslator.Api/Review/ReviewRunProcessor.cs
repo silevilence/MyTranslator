@@ -449,6 +449,8 @@ public sealed class ReviewRunProcessor(
         {
             segment.Processed = true;
             segment.Succeeded = true;
+            segment.CommentsJson = System.Text.Json.JsonSerializer.Serialize(reviews[segment.SegmentId]
+                .Select(c => new MyTranslator.Api.FileTasks.ReviewCommentResponse(c.Severity.ToWireValue(), c.Issue, c.Suggestion)));
         }
 
         var run = await database.ReviewRuns.SingleAsync(entity => entity.Id == runId, cancellationToken);

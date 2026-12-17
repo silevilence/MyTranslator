@@ -119,10 +119,10 @@
                             OnUnconfirm="UnconfirmCurrentAsync" OnClear="ClearAsync" OnKeyDown="EditorKeyAsync">
                             <References Context="segment">
                                 @if (IsDirty) { <MudText Typo="Typo.caption">@L["SavedDiagnostics"]</MudText> }
-                                <MudTabs KeepPanelsAlive="true">
+                                <MudTabs>
                                     <MudTabPanel Text="@L["Checks"]">
                                         <RuleViolationBadge Violations="RulesFor(segment)" />
-                                        <ReviewPanel Comments="segment.ReviewComments" />
+                                        <ReviewHistory TaskId="TaskId" Revision="ExtractionRevision" Row="segment" Disabled="@(Locked || IsDirty)" OnChanged="DecisionChangedAsync" />
                                     </MudTabPanel>
                                     <MudTabPanel Text="@L["Terms"]">
                                         @if (_diagnosticsLoading) { <MudSkeleton Height="48px" /> }
@@ -134,8 +134,7 @@
                                                            OnRevisionChanged="RefreshAsync" OnSegmentStale="RefreshAsync" />
                                     </MudTabPanel>
                                     <MudTabPanel Text="@L["History"]">
-                                        <MudText Typo="Typo.body2">@L["SavedVersion", segment.Version]</MudText>
-                                        <MudText>@segment.TargetText</MudText>
+                                        <ReviewHistory TaskId="TaskId" Revision="ExtractionRevision" Row="segment" History="true" />
                                     </MudTabPanel>
                                 </MudTabs>
                             </References>
@@ -559,6 +558,16 @@
         _ = OnSaved.InvokeAsync();
         Snackbar.Add(L["Saved"], Severity.Success);
         _ = RefreshDiagnosticsAsync();
+    }
+
+    private Task DecisionChangedAsync(Segment row)
+    {
+        if (_draft?.Original.Id == row.Id && !IsDirty && _draft.Original.Version == row.Version)
+        {
+            Replace(row);
+            _draft = new(row);
+        }
+        return Task.CompletedTask;
     }
 
     private void Replace(Segment segment)

@@ -67,7 +67,10 @@ public sealed class WorkbenchService(AppDbContext db, RuleEngine rules)
         if (!string.IsNullOrEmpty(query.Severity))
         {
             var level = ReviewSeverityExtensions.ParseWireValue(query.Severity);
-            candidates = candidates.Where(s => s.ReviewComments.Any(c => c.Severity == level));
+            var ids = (await candidates.Include(s => s.ReviewComments).ToListAsync(ct))
+                .Where(s => s.ReviewComments.Any(c => c.Severity == level && SegmentHistory.Decision(s, c) is null))
+                .Select(s => s.Id).ToArray();
+            candidates = candidates.Where(s => ids.Contains(s.Id));
         }
         var failed = query.Issue == "failed" ? await FailuresAsync(task, ct) : [];
         var terms = query.Issue == "term" ? await TermsAsync(task, query.SourceLanguage, query.TargetLanguage, ct) : [];
@@ -105,6 +108,10 @@ public static class WorkbenchEndpoints
 {
     public static void MapWorkbenchEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/tasks/{id:guid}/segments/{segmentId:guid}/history", (Guid id, Guid segmentId, int extractionRevision,
+            SegmentHistory history, CancellationToken ct) => history.ReadAsync(id, segmentId, extractionRevision, ct));
+        app.MapPut("/api/tasks/{id:guid}/segments/{segmentId:guid}/decision", (Guid id, Guid segmentId, DecisionRequest request,
+            SegmentHistory history, CancellationToken ct) => history.DecideAsync(id, segmentId, request, ct));
         app.MapPost("/api/tasks/{id:guid}/locate", (Guid id, LocateRequest query, WorkbenchService service, CancellationToken ct)
             => service.LocateAsync(id, query, ct));
     }

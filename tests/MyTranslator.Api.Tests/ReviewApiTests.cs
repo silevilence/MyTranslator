@@ -114,6 +114,19 @@ public sealed class ReviewApiTests
         Assert.Equal("Use a more precise term.", comment.GetProperty("suggestion").GetString());
         Assert.False(comment.TryGetProperty("id", out _));
         Assert.False(comment.TryGetProperty("runId", out _));
+        var row = segments.GetProperty("items")[0];
+        var path = $"/api/tasks/{taskId}/segments/{row.GetProperty("id").GetGuid()}";
+        var history = await client.GetFromJsonAsync<JsonElement>($"{path}/history?extractionRevision=1");
+        Assert.Equal("current", history.GetProperty("reviews")[0].GetProperty("state").GetString());
+        var decision = await client.PutAsJsonAsync($"{path}/decision", new
+        {
+            extractionRevision = 1, version = row.GetProperty("version").GetInt32(),
+            runId = created.GetProperty("runId").GetGuid(), position = 0, decision = "keep"
+        });
+        decision.EnsureSuccessStatusCode();
+        var updated = await decision.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("keep", updated.GetProperty("reviewComments")[0].GetProperty("decision").GetString());
+        Assert.Equal(row.GetProperty("targetText").GetString(), updated.GetProperty("targetText").GetString());
     }
 
     [Fact]

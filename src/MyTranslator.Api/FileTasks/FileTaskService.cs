@@ -1094,7 +1094,7 @@ public sealed partial class FileTaskService(
                 .Select(comment => new ReviewCommentResponse(
                     comment.Severity.ToWireValue(),
                     comment.Issue,
-                    comment.Suggestion))
+                    comment.Suggestion, MyTranslator.Api.TaskOperations.SegmentHistory.Decision(segment, comment)))
                 .ToArray(),
             segment.SourceFileName);
     }

@@ -36,6 +36,7 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<FileTaskService>();
 builder.Services.AddScoped<TaskListService>();
 builder.Services.AddScoped<WorkbenchService>();
+builder.Services.AddScoped<SegmentHistory>();
 builder.Services.AddScoped<AiConfigurationService>();
 builder.Services.AddScoped<TermService>();
 builder.Services.AddScoped<GlossaryService>();

@@ -2,6 +2,8 @@ namespace MyTranslator.Api.Data;
 
 public sealed class ReviewRunSegment
 {
+    public string? CommentsJson { get; set; }
+    public int? SegmentVersion { get; set; }
     public Guid RunId { get; set; }
     public ReviewRun Run { get; set; } = null!;
     public Guid SegmentId { get; set; }

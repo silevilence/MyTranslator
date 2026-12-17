@@ -77,7 +77,7 @@ public sealed record SegmentResponse(
 public sealed record ReviewCommentResponse(
     string Severity,
     string Issue,
-    string? Suggestion);
+    string? Suggestion, string? Decision = null);
 
 public sealed record SourceUnitPage(
     int ExtractionRevision,

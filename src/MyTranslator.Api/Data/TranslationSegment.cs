@@ -2,6 +2,8 @@ namespace MyTranslator.Api.Data;
 
 public sealed class TranslationSegment
 {
+    public string? DecisionsJson { get; set; }
+    public string? HistoryJson { get; set; }
     public Guid Id { get; set; }
     public Guid TaskId { get; set; }
     public TranslationTask Task { get; set; } = null!;

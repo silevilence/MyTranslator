@@ -123,6 +123,7 @@ public sealed class ReviewRunService(
             {
                 SegmentId = segment.Id,
                 SegmentOrder = segment.Order,
+                SegmentVersion = segment.Version,
                 SourceText = segment.SourceText,
                 TargetText = segment.TargetText!,
                 MarkupTableJson = segment.MarkupTableJson

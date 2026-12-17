@@ -362,6 +362,8 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.ReviewRunSegment", b =>
                 {
+                    b.Property<string>("CommentsJson").HasColumnType("TEXT");
+                    b.Property<int?>("SegmentVersion").HasColumnType("INTEGER");
                     b.Property<Guid>("RunId")
                         .HasColumnType("TEXT");
 
@@ -532,6 +534,8 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationSegment", b =>
                 {
+                    b.Property<string>("DecisionsJson").HasColumnType("TEXT");
+                    b.Property<string>("HistoryJson").HasColumnType("TEXT");
                     b.Property<string>("SourceFileName").HasColumnType("TEXT");
 
                     b.Property<Guid>("Id")

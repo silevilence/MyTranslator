@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Version" xml:space="preserve"><value>版本 {0}</value></data>
+  <data name="edit" xml:space="preserve"><value>编辑前</value></data>
+  <data name="sync" xml:space="preserve"><value>同步前</value></data>
+  <data name="none" xml:space="preserve"><value>尚未审核</value></data>
+  <data name="processing" xml:space="preserve"><value>审核中</value></data>
+  <data name="failed" xml:space="preserve"><value>本段审核失败</value></data>
+  <data name="modified" xml:space="preserve"><value>审核后译文已修改</value></data>
+  <data name="unknown" xml:space="preserve"><value>审核版本未知</value></data>
+  <data name="current" xml:space="preserve"><value>审核时与当前译文一致</value></data>
+  <data name="Reviewed" xml:space="preserve"><value>审核时译文　{0}</value></data>
+  <data name="Previous" xml:space="preserve"><value>保留上次审核意见</value></data>
+  <data name="Empty" xml:space="preserve"><value>本次没有审核意见</value></data>
+  <data name="handled" xml:space="preserve"><value>已处理</value></data>
+  <data name="keep" xml:space="preserve"><value>保留原译</value></data>
+  <data name="undo" xml:space="preserve"><value>撤回</value></data>
+</root>

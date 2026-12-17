@@ -64,7 +64,7 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
         return selected.Select(FileTaskService.ToResponse).ToArray();
     }
 
-    private async Task<TranslationTask> LoadTaskAsync(Guid taskId, int revision, CancellationToken cancellationToken)
+    internal async Task<TranslationTask> LoadTaskAsync(Guid taskId, int revision, CancellationToken cancellationToken)
     {
         if (revision < 1) throw Problem("invalid_extraction_revision", 400);
         // 保存/确认路径不再整体加载全部分段（大任务上单段保存曾达秒级）：
@@ -125,6 +125,7 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
             await memory.AddConfirmedAsync(task, segment, target!, source, destination, cancellationToken);
         }
         if (!changed) return;
+        SegmentHistory.Record(segment, "edit");
         segment.TargetText = target;
         segment.ConfirmationStatus = confirmation;
         segment.Version++;

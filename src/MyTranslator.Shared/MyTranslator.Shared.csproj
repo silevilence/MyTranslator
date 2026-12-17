@@ -92,4 +92,7 @@
   <ItemGroup>
     <EmbeddedResource Update="Resources\TaskLanguageDialog.resx"><LogicalName>MyTranslator.Shared.Components.TaskLanguageDialog.resources</LogicalName></EmbeddedResource>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\ReviewHistory.resx"><LogicalName>MyTranslator.Shared.Components.ReviewHistory.resources</LogicalName></EmbeddedResource>
+  </ItemGroup>
 </Project>
