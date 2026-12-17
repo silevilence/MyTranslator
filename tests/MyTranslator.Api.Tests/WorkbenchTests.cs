@@ -21,6 +21,26 @@ public sealed class WorkbenchTests
     }
 
     [Fact]
+    public async Task 重复句同步校验全部目标版本()
+    {
+        using var factory = new ApiFactory();
+        using var client = RuleCheckTests.CreateClient(factory);
+        var id = await RuleCheckTests.ImportAsync(client, "Open\n\nOpen");
+        var rows = (await client.GetFromJsonAsync<JsonElement>($"/api/tasks/{id}/segments")).GetProperty("items");
+        var first = rows[0].GetProperty("id").GetGuid();
+        var second = rows[1].GetProperty("id").GetGuid();
+        var saved = await client.PutAsJsonAsync($"/api/tasks/{id}/segments/{first}", new
+        { extractionRevision = 1, version = 1, targetText = "打开", confirmationStatus = "translated" });
+        saved.EnsureSuccessStatusCode();
+        var request = new { extractionRevision = 1, source = new { segmentId = first, version = 2 },
+            items = new[] { new { segmentId = second, version = 1 } } };
+        var url = $"/api/tasks/{id}/synchronize";
+        (await client.PostAsJsonAsync(url, request)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url, request)).StatusCode);
+        Assert.Equal("打开\n\n打开", await client.GetStringAsync($"/api/tasks/{id}/result"));
+    }
+
+    [Fact]
     public async Task 未审核和缺译分开统计()
     {
         using var factory = new ApiFactory();

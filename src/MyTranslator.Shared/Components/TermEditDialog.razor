@@ -115,8 +115,15 @@
     /// <summary>新增词条所属术语表。</summary>
     [Parameter] public Guid GlossaryId { get; set; } = Glossary.DefaultId;
 
+    /// <summary>工作台选中的原文片段。</summary>
+    [Parameter] public string? SelectedText { get; set; }
+    /// <summary>任务语言。</summary>
+    [Parameter] public LanguagePair? Language { get; set; }
     protected override void OnInitialized()
     {
+        _sourceTerm = SelectedText ?? "";
+        _sourceLanguage = Language?.SourceLanguage ?? "";
+        _targetLanguage = Language?.TargetLanguage ?? "";
         if (Term is { } term)
         {
             LoadFromTerm(term);

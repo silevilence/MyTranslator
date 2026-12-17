@@ -24,3 +24,7 @@ POST /api/tasks/{id}/checks 接受 extractionRevision 和可选明确语言对�
 ## 记忆库短语
 
 GET /api/tm/entries 增加可选 phrase=true。此时 query 对源文及译文做子串查找，按原无检索词顺序分页，不返回相似度。游标同时绑定模式和短语。省略 phrase 时保持原模糊查询规则。录入、删除与逐字对比沿用 TM 接口约定。
+
+## 术语与重复句
+
+POST /api/tasks/{id}/segments/{segmentId}/references 接受 extractionRevision、version 与可选明确语言对。返回 glossaryId、hits（sourceTerm、targetTerm、count、aligned）、repeats（同原文的 id、version、order、sourceFileName、before、after、targetText、compatible、confirmed）。仅在语言明确时返回术语。POST /api/tasks/{id}/synchronize 接受 extractionRevision、source（含 segmentId、version）和 items（1 到 200 个相同形状）。仅可用已保存非空译文，同原文、同标记表且未确认的目标逐段复核版本和格式，原子保存为 translated，保留历史。跳过的例外不写入。不兼容或重复 ID 返回 400 invalid_segment_batch。

@@ -125,6 +125,9 @@
                                         <ReviewHistory TaskId="TaskId" Revision="ExtractionRevision" Row="segment" Disabled="@(Locked || IsDirty)" OnChanged="DecisionChangedAsync" />
                                     </MudTabPanel>
                                     <MudTabPanel Text="@L["Terms"]">
+                                        <SegmentReferences @key="(segment.Id, segment.Version, Language)" TaskId="TaskId" Revision="ExtractionRevision"
+                                            Row="segment" Language="Language" Disabled="Locked" Dirty="IsDirty"
+                                            OnInsert="InsertTermAsync" OnSaved="ReferencesChangedAsync" />
                                         @if (_diagnosticsLoading) { <MudSkeleton Height="48px" /> }
                                         else if (_diagnosticsError is not null) { <ErrorBanner Message="@_diagnosticsError" OnRetry="RefreshDiagnosticsAsync" /> }
                                         else { <TermHint Items="TermsFor(segment)" LanguageReady="Language.CanConfirm" /> }
@@ -558,6 +561,13 @@
         _ = OnSaved.InvokeAsync();
         Snackbar.Add(L["Saved"], Severity.Success);
         _ = RefreshDiagnosticsAsync();
+    }
+
+    private Task InsertTermAsync(string text) => _panel?.InsertAsync(text) ?? Task.CompletedTask;
+    private async Task ReferencesChangedAsync()
+    {
+        await OnSaved.InvokeAsync();
+        await RefreshAsync();
     }
 
     private async Task MemoryAsync()

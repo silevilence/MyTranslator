@@ -7,6 +7,8 @@ using MyTranslator.Api.Translation;
 
 namespace MyTranslator.Api.TaskOperations;
 
+public sealed record SyncRequest(int ExtractionRevision, SegmentVersion Source, IReadOnlyList<SegmentVersion> Items);
+public sealed record ReferenceQuery(int ExtractionRevision, int Version, string? SourceLanguage, string? TargetLanguage);
 public sealed record LocateRequest(int ExtractionRevision, int Order = 0, int Direction = 0,
     string? Source = null, string? Target = null, string? File = null, string? Status = null,
     string? Severity = null, string? Issue = null, string? SourceLanguage = null, string? TargetLanguage = null);
@@ -43,6 +45,36 @@ public sealed partial class WorkbenchService(AppDbContext db, RuleEngine rules, 
         var review = reviews.MaxBy(r => (r.CreatedAt, r.Id))?.Id;
         return await db.TranslationRunFailures.Where(f => f.RunId == tr).Select(f => f.SegmentId)
             .Union(db.ReviewRunFailures.Where(f => f.RunId == review).Select(f => f.SegmentId)).ToHashSetAsync(ct);
+    }
+
+    public async Task<object> ReferencesAsync(Guid id, Guid segmentId, ReferenceQuery request, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var task = await LoadAsync(id, request.ExtractionRevision, ct);
+        var row = await db.TranslationSegments.AsNoTracking().SingleOrDefaultAsync(s => s.Id == segmentId && s.TaskId == id, ct)
+            ?? throw new SegmentEditingException("segment_not_found", 404);
+        if (request.Version != row.Version) throw new SegmentEditingException("segment_version_conflict", 409);
+        var terms = request.SourceLanguage is not null && request.TargetLanguage is not null
+            ? await TermsAsync(task, request.SourceLanguage, request.TargetLanguage, ct) : [];
+        var hits = terms.Select(term => new
+        {
+            term.SourceTerm, term.TargetTerm,
+            Count = TermAlignmentMatcher.CountSourceOccurrences(row.SourceText, row.MarkupTableJson, term.SourceTerm, term.CaseSensitive),
+            Aligned = TermAlignmentMatcher.Match([term], row.SourceText, row.TargetText ?? "", row.MarkupTableJson).Misalignments.Count == 0
+        }).Where(t => t.Count > 0).ToArray();
+        var rows = await db.TranslationSegments.AsNoTracking().Where(s => s.TaskId == id && s.SourceText == row.SourceText)
+            .OrderBy(s => s.Order).ToListAsync(ct);
+        var neighbors = rows.SelectMany(s => new[] { s.Order - 1, s.Order + 1 }).Distinct().ToArray();
+        var context = await db.TranslationSegments.AsNoTracking().Where(s => s.TaskId == id && neighbors.Contains(s.Order))
+            .ToDictionaryAsync(s => s.Order, s => s.SourceText, ct);
+        var repeats = rows.Select(s => new
+        {
+            s.Id, s.Order, s.Version, s.SourceFileName, s.TargetText, Before = context.GetValueOrDefault(s.Order - 1),
+            After = context.GetValueOrDefault(s.Order + 1), Compatible = s.MarkupTableJson == row.MarkupTableJson,
+            Confirmed = s.ConfirmationStatus == SegmentConfirmationStatus.Confirmed
+        }).ToArray();
+        await tx.CommitAsync(ct);
+        return new { task.GlossaryId, Hits = hits, Repeats = repeats };
     }
 
     public async Task<SegmentWindow> LocateAsync(Guid id, LocateRequest query, CancellationToken ct)
@@ -113,6 +145,10 @@ public static class WorkbenchEndpoints
             SegmentHistory history, CancellationToken ct) => history.ReadAsync(id, segmentId, extractionRevision, ct));
         app.MapPut("/api/tasks/{id:guid}/segments/{segmentId:guid}/decision", (Guid id, Guid segmentId, DecisionRequest request,
             SegmentHistory history, CancellationToken ct) => history.DecideAsync(id, segmentId, request, ct));
+        app.MapPost("/api/tasks/{id:guid}/segments/{segmentId:guid}/references", (Guid id, Guid segmentId,
+            ReferenceQuery query, WorkbenchService service, CancellationToken ct) => service.ReferencesAsync(id, segmentId, query, ct));
+        app.MapPost("/api/tasks/{id:guid}/synchronize", (Guid id, SyncRequest request, SegmentEditingService service,
+            CancellationToken ct) => service.SynchronizeAsync(id, request, ct));
         app.MapPost("/api/tasks/{id:guid}/checks", (Guid id, CheckRequest request, WorkbenchService service, CancellationToken ct)
             => service.CheckAsync(id, request, ct));
         app.MapPost("/api/tasks/{id:guid}/locate", (Guid id, LocateRequest query, WorkbenchService service, CancellationToken ct)

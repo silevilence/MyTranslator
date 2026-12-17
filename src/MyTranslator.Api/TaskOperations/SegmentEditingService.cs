@@ -64,6 +64,34 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
         return selected.Select(FileTaskService.ToResponse).ToArray();
     }
 
+    public async Task<object> SynchronizeAsync(Guid taskId, SyncRequest request, CancellationToken ct)
+    {
+        if (request.Source is null || request.Items is not { Count: > 0 and <= 200 } ||
+            request.Items.Any(i => i is null || i.SegmentId == request.Source.SegmentId) ||
+            request.Items.DistinctBy(i => i.SegmentId).Count() != request.Items.Count)
+            throw Problem("invalid_segment_batch", 400);
+        await using var operation = taskLock.TryAcquire(taskId) ?? throw Problem("task_busy", 409);
+        await using var tx = await database.Database.BeginTransactionAsync(ct);
+        var task = await LoadTaskAsync(taskId, request.ExtractionRevision, ct);
+        var source = await LoadSegmentAsync(taskId, request.Source.SegmentId, ct) ?? throw Problem("segment_not_found", 404);
+        if (source.Version != request.Source.Version) throw Problem("segment_version_conflict", 409);
+        if (source.TargetText is null) throw Problem("missing_translation", 422);
+        var ids = request.Items.Select(i => i.SegmentId).ToArray();
+        var rows = await database.TranslationSegments.Where(s => s.TaskId == taskId && ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
+        foreach (var item in request.Items)
+        {
+            if (!rows.TryGetValue(item.SegmentId, out var row) || row.ConfirmationStatus == SegmentConfirmationStatus.Confirmed ||
+                row.SourceText != source.SourceText || row.MarkupTableJson != source.MarkupTableJson)
+                throw Problem("invalid_segment_batch", 400);
+            await ApplyAsync(task, row, item.Version, source.TargetText, "translated", null, null, ct, "sync");
+        }
+        await database.SaveChangesAsync(ct);
+        await UpdateStatusAsync(taskId, task, ct);
+        await database.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new { count = rows.Count };
+    }
+
     internal async Task<TranslationTask> LoadTaskAsync(Guid taskId, int revision, CancellationToken cancellationToken)
     {
         if (revision < 1) throw Problem("invalid_extraction_revision", 400);
@@ -93,7 +121,7 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
     }
 
     private async Task ApplyAsync(TranslationTask task, TranslationSegment segment, int version, string? target,
-        string status, string? sourceLanguage, string? targetLanguage, CancellationToken cancellationToken)
+        string status, string? sourceLanguage, string? targetLanguage, CancellationToken cancellationToken, string action = "edit")
     {
         if (version < 1) throw Problem("invalid_segment_version", 400);
         if (segment.Version != version)
@@ -125,7 +153,7 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
             await memory.AddConfirmedAsync(task, segment, target!, source, destination, cancellationToken);
         }
         if (!changed) return;
-        SegmentHistory.Record(segment, "edit");
+        SegmentHistory.Record(segment, action);
         segment.TargetText = target;
         segment.ConfirmationStatus = confirmation;
         segment.Version++;

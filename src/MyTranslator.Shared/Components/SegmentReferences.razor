@@ -1,0 +1,141 @@
+@namespace MyTranslator.Shared.Components
+@inject WorkbenchClient Client
+@inject ApiErrorMessageProvider Errors
+@inject IDialogService Dialogs
+@inject IJSRuntime Js
+@inject IStringLocalizer<SegmentReferences> L
+@implements IDisposable
+
+@if (_error is not null) { <ErrorBanner Message="@_error" OnRetry="LoadAsync" /> }
+else if (_data is null) { <MudSkeleton Height="56px" /> }
+else
+{
+    <MudButton Disabled="Disabled || _busy || !Language.CanConfirm || _data.GlossaryId is null" OnClick="AddAsync">@L["Add"]</MudButton>
+    @foreach (var hit in _data.Hits)
+    {
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+            <MudText>@hit.SourceTerm → @hit.TargetTerm · @L[hit.Aligned ? "Aligned" : "Missing", hit.Count]</MudText>
+            <MudButton Disabled="Disabled || _busy" OnClick="() => OnInsert.InvokeAsync(hit.TargetTerm)">@L["Insert"]</MudButton>
+        </MudStack>
+    }
+    @if (_data.Repeats.Count > 1)
+    {
+        <MudText Typo="Typo.h2">@L["Repeats"]</MudText>
+        <MudText Typo="Typo.caption">@L[Dirty ? "SaveFirst" : "Scope"]</MudText>
+        <MudSelect T="Guid" Label="@L["Use"]" Value="_source" ValueChanged="Choose" Disabled="_busy || Disabled || Dirty">
+            @foreach (var row in _data.Repeats.Where(r => r.Compatible && r.TargetText is not null))
+            {
+                <MudSelectItem Value="row.Id">@row.Order · @row.TargetText</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTable T="Repeat" Items="_data.Repeats" Virtualize="true" Dense="true" Height="200px">
+            <RowTemplate>
+                <MudTd>
+                    <MudCheckBox T="bool" Value="_selected.Contains(context.Id)" ValueChanged="value => Select(context.Id, value)"
+                        Label="@L["Row", context.Order]" Disabled="@(_busy || Disabled || Dirty || !Eligible(context))" />
+                </MudTd>
+                <MudTd>
+                    <MudText Typo="Typo.caption">@context.SourceFileName · @context.Before</MudText>
+                    <MudText>@context.TargetText</MudText>
+                    <MudText Typo="Typo.caption">@context.After</MudText>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+        <MudButton Color="Color.Primary" Disabled="Disabled || Dirty || _busy || _selected.Count == 0" OnClick="ApplyAsync">@L["Sync", _selected.Count]</MudButton>
+    }
+}
+
+@code {
+    /// <summary>当前任务。</summary>
+    [Parameter] public Guid TaskId { get; set; }
+    /// <summary>提取修订。</summary>
+    [Parameter] public int Revision { get; set; }
+    /// <summary>已保存分段。</summary>
+    [Parameter, EditorRequired] public required Segment Row { get; set; }
+    /// <summary>任务语言。</summary>
+    [Parameter, EditorRequired] public required LanguagePair Language { get; set; }
+    /// <summary>编辑互斥。</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>存在草稿时不做重复句同步。</summary>
+    [Parameter] public bool Dirty { get; set; }
+    /// <summary>向当前译文间隙插入术语。</summary>
+    [Parameter] public EventCallback<string> OnInsert { get; set; }
+    /// <summary>同步或新增术语后更新列表。</summary>
+    [Parameter] public EventCallback OnSaved { get; set; }
+    private sealed record Hit(string SourceTerm, string TargetTerm, int Count, bool Aligned);
+    private sealed record Repeat(Guid Id, int Order, int Version, string? SourceFileName, string? TargetText,
+        string? Before, string? After, bool Compatible, bool Confirmed);
+    private sealed record Data(Guid? GlossaryId, List<Hit> Hits, List<Repeat> Repeats);
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly HashSet<Guid> _selected = [];
+    private Data? _data;
+    private Guid _source;
+    private string? _error;
+    private bool _busy;
+    private bool Eligible(Repeat row) => row.Compatible && !row.Confirmed && row.Id != _source && _source != Guid.Empty;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private Task LoadAsync() => ExecuteAsync(async () =>
+    {
+        _data = await Client.RequestAsync<Data>($"tasks/{TaskId}/segments/{Row.Id}/references",
+            new { extractionRevision = Revision, Row.Version, Language.SourceLanguage, Language.TargetLanguage }, _lifetime.Token);
+        Choose(Row.TargetText is null ? Guid.Empty : Row.Id);
+    });
+
+    private void Choose(Guid id)
+    {
+        _source = id;
+        _selected.Clear();
+        _selected.UnionWith(_data!.Repeats.Where(Eligible).Take(200).Select(row => row.Id));
+    }
+    private void Select(Guid id, bool value)
+    {
+        if (!value) _selected.Remove(id);
+        else if (_selected.Count < 200) _selected.Add(id);
+    }
+
+    private async Task AddAsync()
+    {
+        if (_data?.GlossaryId is not { } glossary) return;
+        var selected = await Js.InvokeAsync<string>("mtEditor.selection");
+        var dialog = await Dialogs.ShowAsync<TermEditDialog>(L["Add"], new DialogParameters<TermEditDialog>
+        {
+            { x => x.GlossaryId, glossary }, { x => x.SelectedText, selected }, { x => x.Language, Language }
+        }, new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false }) { await LoadAsync(); await OnSaved.InvokeAsync(); }
+    }
+
+    private async Task ApplyAsync()
+    {
+        var source = _data!.Repeats.First(r => r.Id == _source);
+        var targets = _data.Repeats.Where(r => _selected.Contains(r.Id)).ToArray();
+        var dialog = await Dialogs.ShowAsync<ConfirmDialog>(L["Sync", targets.Length], new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Message, L["Confirm", string.Join("、", targets.Select(r => r.Order))].Value },
+            { x => x.Detail, source.TargetText }
+        });
+        if (await dialog.Result is not { Canceled: false, Data: true } || Dirty || Disabled) return;
+        await ExecuteAsync(async () =>
+        {
+            await Client.RequestAsync<System.Text.Json.JsonElement>($"tasks/{TaskId}/synchronize", new
+            {
+                extractionRevision = Revision, source = new SegmentVersion(source.Id, source.Version),
+                items = targets.Select(r => new SegmentVersion(r.Id, r.Version))
+            }, _lifetime.Token);
+            _selected.Clear();
+            await OnSaved.InvokeAsync();
+        });
+        if (!_lifetime.IsCancellationRequested && _error is null) await LoadAsync();
+    }
+
+    private async Task ExecuteAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try { await action(); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException) { _error = Errors.ForException(ex); }
+        finally { _busy = false; }
+    }
+    public void Dispose() { _lifetime.Cancel(); _lifetime.Dispose(); }
+}

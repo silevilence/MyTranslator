@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Add" xml:space="preserve"><value>选词新增术语</value></data>
+  <data name="Aligned" xml:space="preserve"><value>已对齐 · {0} 次</value></data>
+  <data name="Missing" xml:space="preserve"><value>未对齐 · {0} 次</value></data>
+  <data name="Insert" xml:space="preserve"><value>插入译法</value></data>
+  <data name="Repeats" xml:space="preserve"><value>重复句</value></data>
+  <data name="Scope" xml:space="preserve"><value>选择译法后可取消勾选保留例外。排除已确认与不兼容段，每次最多 200 段。</value></data>
+  <data name="SaveFirst" xml:space="preserve"><value>请先保存当前草稿。</value></data>
+  <data name="Use" xml:space="preserve"><value>采用译法</value></data>
+  <data name="Row" xml:space="preserve"><value>第 {0} 段</value></data>
+  <data name="Sync" xml:space="preserve"><value>预览同步 {0} 段</value></data>
+  <data name="Confirm" xml:space="preserve"><value>将替换以下段的译文，保存为未确认状态。段号为 {0}。</value></data>
+</root>
