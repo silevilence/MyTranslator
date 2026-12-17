@@ -24,6 +24,21 @@ public class ApiClientTests
         return (client, js, nav, handler);
     }
 
+    [Theory]
+    [InlineData(401)]
+    [InlineData(503)]
+    public async Task 登录校验失败不保存凭据也不触发强制跳转(int status)
+    {
+        var (client, js, nav, handler) = Create((HttpStatusCode)status, "http://localhost/login");
+        var error = await Assert.ThrowsAsync<ApiErrorException>(() => client.LoginAsync("sk-test"));
+        Assert.Equal(status, error.StatusCode);
+        Assert.Null(js.GetValue("mt.token"));
+        Assert.Empty(nav.Navigations);
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("/api/health", request.RequestUri!.AbsolutePath);
+        Assert.Equal("Bearer sk-test", request.Headers.Authorization!.ToString());
+    }
+
     [Fact]
     public async Task SendAsync_附加Bearer鉴权头()
     {

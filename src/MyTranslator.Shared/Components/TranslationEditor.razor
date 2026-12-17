@@ -10,7 +10,7 @@
 @inject AuthStateProvider Auth
 @inject IStringLocalizer<TranslationEditor> L
 
-<NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="BeforeNavigationAsync" />
+<NavigationLock ConfirmExternalNavigation="IsDirty || _working && !_loading" OnBeforeInternalNavigation="BeforeNavigationAsync" />
 <div id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
     <div class="mt-editor-toolbar">
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-editor-toolbar-group">
@@ -132,7 +132,11 @@
     private bool IsDirty => _draft?.IsDirty == true;
     private bool Locked => _working || Busy || _stale;
 
-    protected override Task OnInitializedAsync() => RunAsync(ReloadCoreAsync);
+    protected override Task OnInitializedAsync()
+    {
+        Auth.BeforeLogout += CanLeaveAsync;
+        return RunAsync(ReloadCoreAsync);
+    }
     protected override Task OnParametersSetAsync() => !_loading && _diagnosticLanguage != Language
         ? RefreshDiagnosticsAsync() : Task.CompletedTask;
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -335,16 +339,19 @@
     }
     private async Task BeforeNavigationAsync(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
     {
-        // 401/退出已清理凭据，必须放行全局登录跳转，不能由草稿确认拦住鉴权失效流程。
-        if (await Auth.GetTokenAsync() is null) return;
-        // 保存/批量等操作在途时先等它完成再评估脏标记：
-        // 否则"刚点保存就换页"会在保存完成前弹出放弃草稿确认，模态框锁死整页。
+        if (!await CanLeaveAsync()) context.PreventNavigation();
+    }
+
+    private async Task<bool> CanLeaveAsync()
+    {
+        if (await Auth.GetTokenAsync() is null) return true;
         if (_working && _activeRun is not null)
         {
             try { await _activeRun; }
-            catch { /* 在途操作失败按脏草稿正常评估 */ }
+            catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException)
+            { /* 保存失败仍按草稿处理。 */ }
         }
-        if (IsDirty && !await ConfirmAsync(L["DiscardPrompt"])) context.PreventNavigation();
+        return _disposed || !IsDirty || await Auth.GetTokenAsync() is null || await ConfirmAsync(L["DiscardPrompt"]);
     }
     private Task ShowHelpAsync() => Dialogs.ShowAsync<KeyboardHelp>(L["Help"], new DialogOptions { CloseOnEscapeKey = true });
     private Task EditorKeyAsync(KeyboardEventArgs args) => args.CtrlKey || args.Key == "F2" ? HandleShortcutsAsync(args) : Task.CompletedTask;
@@ -433,6 +440,7 @@
     }
     public async ValueTask DisposeAsync()
     {
+        Auth.BeforeLogout -= CanLeaveAsync;
         _disposed = true;
         _splitRef?.Dispose();
         _splitRef = null;

@@ -1,13 +1,14 @@
 @namespace MyTranslator.Shared.Components
 @using Microsoft.AspNetCore.Components.Routing
 @implements IDisposable
+@inject AuthStateProvider Auth
 @inject TermService Terms
 @inject ApiErrorMessageProvider Errors
 @inject IDialogService Dialog
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<TaskReferencePanel> Localizer
 
-<NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeNavigationAsync" />
+<NavigationLock ConfirmExternalNavigation="Dirty || _saving" OnBeforeInternalNavigation="BeforeNavigationAsync" />
 <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
     <MudText Typo="Typo.h2">@Localizer["Title"]</MudText>
     @if (_loading) { <MudSkeleton Width="100%" Height="100px" /> }
@@ -104,7 +105,11 @@
     }
     private async Task ChangeGlossaryAsync(Guid? value) { _glossaryId = value; await OnBlockedChanged.InvokeAsync(Dirty); }
     private async Task ChangeBackgroundAsync(string value) { _background = value; await OnBlockedChanged.InvokeAsync(Dirty); }
-    private async Task SaveAsync()
+    protected override void OnInitialized() => Auth.BeforeLogout += CanLeaveAsync;
+    private Task _save = Task.CompletedTask;
+    private Task SaveAsync() => _saving ? _save : _save = SaveCoreAsync();
+
+    private async Task SaveCoreAsync()
     {
         if (_saving || Disabled || !Dirty || _reference is null) return;
         _saving = true;
@@ -137,13 +142,20 @@
     }
     private async Task BeforeNavigationAsync(LocationChangingContext context)
     {
-        if (!Dirty) return;
+        if (!await CanLeaveAsync()) context.PreventNavigation();
+    }
+
+    private async Task<bool> CanLeaveAsync()
+    {
+        if (await Auth.GetTokenAsync() is null) return true;
+        await _save;
+        if (_disposed || !Dirty || await Auth.GetTokenAsync() is null) return true;
         var parameters = new DialogParameters<ConfirmDialog>
         {
             { x => x.Message, Localizer["LeaveMessage"].Value }, { x => x.Detail, Localizer["LeaveDetail"].Value }
         };
         var dialog = await Dialog.ShowAsync<ConfirmDialog>(Localizer["LeaveTitle"], parameters);
-        if (await dialog.Result is not { Canceled: false, Data: true }) context.PreventNavigation();
+        return await dialog.Result is { Canceled: false, Data: true };
     }
-    public void Dispose() { _disposed = true; _generation++; _request?.Cancel(); _request?.Dispose(); }
+    public void Dispose() { Auth.BeforeLogout -= CanLeaveAsync; _disposed = true; _generation++; _request?.Cancel(); _request?.Dispose(); }
 }

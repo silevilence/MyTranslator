@@ -54,7 +54,6 @@
 
     private async Task LogoutAsync()
     {
-        await Auth.LogoutAsync();
-        Nav.NavigateTo("/login");
+        if (await Auth.TryLogoutAsync()) Nav.NavigateTo("/login", replace: true);
     }
 }

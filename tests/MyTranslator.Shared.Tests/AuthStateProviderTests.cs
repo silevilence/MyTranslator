@@ -53,6 +53,18 @@ public class AuthStateProviderTests
     }
 
     [Fact]
+    public async Task 取消主动退出仍保留会话但失效凭据强制清除()
+    {
+        var (auth, _) = Create();
+        await auth.LoginAsync("sk-test");
+        auth.BeforeLogout += () => Task.FromResult(false);
+        Assert.False(await auth.TryLogoutAsync());
+        Assert.Equal("sk-test", await auth.GetTokenAsync());
+        await auth.LogoutAsync();
+        Assert.Null(await auth.GetTokenAsync());
+    }
+
+    [Fact]
     public async Task LogoutAsync_清除Token并广播未认证状态()
     {
         var (auth, js) = Create();

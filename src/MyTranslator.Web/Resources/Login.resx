@@ -25,7 +25,7 @@
     <value>API Token</value>
   </data>
   <data name="TokenHint" xml:space="preserve">
-    <value>输入后端分配的 API Token（开发环境可使用下方固定 Token 一键填入或复制）</value>
+    <value>输入后端分配的 API Token</value>
   </data>
   <data name="DevTokenLabel" xml:space="preserve">
     <value>开发环境固定 Token</value>
@@ -60,4 +60,6 @@
   <data name="Saved" xml:space="preserve">
     <value>Token 已保存</value>
   </data>
+  <data name="ShowToken" xml:space="preserve"><value>显示凭据</value></data>
+  <data name="HideToken" xml:space="preserve"><value>隐藏凭据</value></data>
 </root>

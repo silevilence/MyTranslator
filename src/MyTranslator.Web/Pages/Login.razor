@@ -6,6 +6,9 @@
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 @inject IConfiguration Config
+@inject ApiClient Api
+@inject ApiErrorMessageProvider Errors
+@inject Microsoft.AspNetCore.Components.WebAssembly.Hosting.IWebAssemblyHostEnvironment Host
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<Login> Localizer
 
@@ -22,13 +25,17 @@
                       Label="@Localizer["TokenLabel"]"
                       HelperText="@Localizer["TokenHint"]"
                       Variant="Variant.Outlined"
-                      InputType="InputType.Password"
+                      Immediate="true" Disabled="_busy"
+                      InputType="@(_showToken ? InputType.Text : InputType.Password)"
+                      AdornmentAriaLabel="@Localizer[_showToken ? "HideToken" : "ShowToken"]"
                       Adornment="Adornment.End"
                       AdornmentIcon="@(_showToken ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                       OnAdornmentClick="ToggleTokenVisibility"
                       @bind-Value="_token"
                       Class="mt-8" />
 
+        @if (Host.Environment == "Development")
+        {
         <div class="mt-dev-token">
             <MudText Typo="Typo.body2" Color="Color.Secondary">@Localizer["DevTokenLabel"]</MudText>
             <div class="mt-dev-token-row">
@@ -48,6 +55,7 @@
             </div>
         </div>
 
+        }
         @if (!string.IsNullOrEmpty(_error))
         {
             <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2" role="alert">@_error</MudText>
@@ -81,6 +89,7 @@
 
     private async Task OnLoginAsync()
     {
+        if (_busy) return;
         var token = _token.Trim();
         if (string.IsNullOrEmpty(token))
         {
@@ -92,9 +101,13 @@
         _error = null;
         try
         {
-            await Auth.LoginAsync(token);
+            await Api.LoginAsync(token, Config["Api:BaseUrl"]);
             Snackbar.Add(Localizer["Saved"], Severity.Success);
             Nav.NavigateTo(GetReturnUrl());
+        }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException)
+        {
+            _error = Errors.ForException(ex);
         }
         finally
         {
@@ -115,31 +128,23 @@
 
     private async Task CopyDevTokenAsync()
     {
-        var ok = await Js.InvokeAsync<bool>("mtStorage.copyText", Localizer["DevTokenValue"]);
+        var ok = await Js.InvokeAsync<bool>("mtStorage.copyText", Localizer["DevTokenValue"].Value);
         Snackbar.Add(ok ? Localizer["TokenCopied"] : Localizer["CopyFailed"],
             ok ? Severity.Success : Severity.Error);
     }
 
     private void ToggleTokenVisibility() => _showToken = !_showToken;
 
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
     private string GetReturnUrl()
     {
-        var queryStart = Nav.Uri.IndexOf('?');
-        if (queryStart < 0)
-        {
-            return "/";
-        }
-
-        var query = Nav.Uri[(queryStart + 1)..];
-        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var kv = part.Split('=', 2);
-            if (kv.Length == 2 && kv[0] == "returnUrl")
-            {
-                return Uri.UnescapeDataString(kv[1].Replace('+', ' '));
-            }
-        }
-
-        return "/";
+        if (string.IsNullOrWhiteSpace(ReturnUrl) || ReturnUrl.Contains('\\') ||
+            !Uri.TryCreate(new Uri(Nav.BaseUri), ReturnUrl, out var destination) ||
+            !new Uri(Nav.BaseUri).IsBaseOf(destination) ||
+            destination.AbsolutePath.Trim('/').Equals("login", StringComparison.OrdinalIgnoreCase))
+            return Nav.BaseUri;
+        return destination.AbsoluteUri;
     }
 }

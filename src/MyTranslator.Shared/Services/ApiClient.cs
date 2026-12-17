@@ -29,6 +29,18 @@ public class ApiClient
         _logger = logger;
     }
 
+    /// <summary>只用候选凭据验证健康接口，失败不干扰已有会话。</summary>
+    public async Task LoginAsync(string token, string? baseUrl = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl?.TrimEnd('/')}/api/health");
+        if (token.Any(char.IsControl))
+            throw new ApiErrorException(401, null, null, null, string.Empty);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) throw await ApiErrorException.FromResponseAsync(response);
+        await _auth.LoginAsync(token);
+    }
+
     /// <summary>发起 GET 请求（自动鉴权头 + 401 处理）。</summary>
     public async Task<HttpResponseMessage> GetAsync(string path, CancellationToken cancellationToken = default)
     {
@@ -46,7 +58,7 @@ public class ApiClient
         }
 
         var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        if (response.StatusCode == HttpStatusCode.Unauthorized && token == await _auth.GetTokenAsync())
         {
             await HandleUnauthorizedAsync();
         }

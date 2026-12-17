@@ -38,6 +38,17 @@ public class AuthStateProvider : AuthenticationStateProvider
         NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
     }
 
+    /// <summary>主动退出复用当前页面的离开检查。失效凭据直接清除。</summary>
+    public event Func<Task<bool>>? BeforeLogout;
+
+    public async Task<bool> TryLogoutAsync()
+    {
+        foreach (Func<Task<bool>> check in BeforeLogout?.GetInvocationList() ?? [])
+            if (!await check()) return false;
+        await LogoutAsync();
+        return true;
+    }
+
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         var token = await _store.GetAsync();
