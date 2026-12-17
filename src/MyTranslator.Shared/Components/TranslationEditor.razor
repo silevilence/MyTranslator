@@ -174,7 +174,6 @@
 
     private readonly string _elementId = "editor-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _lifetime = new();
-    public IEnumerable<ReviewComment> LoadedOpinions => _items.SelectMany(row => row.ReviewComments);
     private List<Segment> _items = [];
     private readonly HashSet<Guid> _selected = [];
     private SegmentDraft? _draft;
@@ -207,7 +206,7 @@
     private static readonly string[][] Filters =
     [
         ["State", "unconfirmed", "pending", "translated", "confirmed"],
-        ["Problem", "failed", "rule", "term"], ["Level", "high", "medium", "low"]
+        ["Problem", "failed", "rule", "term", "quantity"], ["Level", "high", "medium", "low"]
     ];
     private string? Filter(string field) => field switch { "State" => _status, "Problem" => _issue, _ => _severity };
     private void ResetSearch() { _matches = null; _order = 1; }

@@ -167,4 +167,8 @@
   <data name="CloseTool" xml:space="preserve"><value>收起</value></data>
   <data name="Progress" xml:space="preserve"><value>已翻译 {0}/{1}　已确认 {2}</value></data>
   <data name="LoadedOpinions" xml:space="preserve"><value>已加载分段的审核意见</value></data>
+  <data name="ResumeEditing" xml:space="preserve"><value>返回编辑并保存</value></data>
+  <data name="SeeRun" xml:space="preserve"><value>查看当前运行</value></data>
+  <data name="ReturnChecks" xml:space="preserve"><value>返回核对</value></data>
+  <data name="Anyway" xml:space="preserve"><value>仍然下载</value></data>
 </root>

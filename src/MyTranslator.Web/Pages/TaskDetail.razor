@@ -46,7 +46,7 @@ else if (_summary is not null)
                 <MudButton Size="Size.Small" Color="@(action.Name == "Delivery" ? Color.Primary : Color.Default)"
                            Variant="@(_tool == action.Name || action.Name == "Delivery" ? Variant.Filled : Variant.Outlined)"
                            StartIcon="@action.Icon" OnClick="() => Toggle(action.Name)" aria-expanded="@(_tool == action.Name)">
-                    @Localizer[action.Name]
+                    @Localizer[action.Name == "Delivery" && _returnToChecks ? "ReturnChecks" : action.Name]
                 </MudButton>
             }
         </div>
@@ -151,12 +151,16 @@ else if (_summary is not null)
                                     OnBlockedChanged="blocked => _referenceBlocked = blocked" OnSaved="OnReferenceSavedAsync" />
             </div>
             <div hidden="@(_tool != "Delivery")">
-                @if (_segmentList is not null)
+                @if (_tool == "Delivery")
                 {
-                    <MudText Typo="Typo.caption">@Localizer["LoadedOpinions"]</MudText>
-                    @foreach (var opinion in _segmentList.LoadedOpinions)
+                    <DeliveryPanel Summary="_summary" Language="_tmLanguage" OnLocate="JumpAsync" />
+                    @if (_editorDirty || _referenceBlocked)
                     {
-                        <ReviewSeverity Level="@opinion.Severity" />
+                        <MudButton OnClick="CloseTool">@Localizer["ResumeEditing"]</MudButton>
+                    }
+                    @if (_reviewRunActive || _translationRunActive)
+                    {
+                        <MudButton OnClick='() => Toggle(_reviewRunActive ? "Review" : "Translate")'>@Localizer["SeeRun"]</MudButton>
                     }
                 }
                         <div class="mt-task-export">
@@ -168,7 +172,7 @@ else if (_summary is not null)
                                 {
                                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
                                 }
-                                @Localizer[_exporting ? "Exporting" : _summary.FileType switch { "srt" => "ExportSrt", "vtt" => "ExportVtt", "bundle" => "ExportZip", _ => "Export" }]
+                                @Localizer[_exporting ? "Exporting" : "Anyway"]
                             </MudButton>
                             <div role="status" aria-live="polite" class="mt-task-export-hint">
                                 <MudText Typo="Typo.caption">@Localizer[ExportHintKey]</MudText>
@@ -196,10 +200,16 @@ else if (_summary is not null)
         ("Reference", Icons.Material.Filled.MenuBook), ("Delivery", Icons.Material.Filled.Download)
     ];
     private string? _tool;
-    private void Toggle(string action) => _tool = _tool == action ? null : action;
+    private bool _returnToChecks;
+    private void Toggle(string action)
+    {
+        _tool = _tool == action ? null : action;
+        _returnToChecks = false;
+    }
     private async Task JumpAsync(int order)
     {
         if (_segmentList is null) return;
+        _returnToChecks = _tool == "Delivery";
         CloseTool();
         await _segmentList.JumpAsync(order);
     }
@@ -229,9 +239,9 @@ else if (_summary is not null)
     private LanguagePair EffectiveLanguage => _choosingLanguage ? new(null, null) : _tmLanguage;
 
     /// <summary>任务摘要声明的公开导出条件（§4.3 capabilities.canExport）。</summary>
-    private bool CanExport => _summary?.Capabilities?.CanExport == true && !_editorDirty && !_translationRunActive && !_reviewRunActive;
+    private bool CanExport => _summary?.Capabilities?.CanExport == true && !_editorDirty && !_referenceBlocked && !_translationRunActive && !_reviewRunActive;
     private string ExportHintKey => _exporting ? "ExportPreparing"
-        : _editorDirty ? "ExportSaveFirst"
+        : _editorDirty || _referenceBlocked ? "ExportSaveFirst"
         : _translationRunActive || _reviewRunActive ? "ExportRunActive"
         : !CanExport ? "ExportNotReady"
         : _summary?.FileType == "bundle" ? "ExportZipHint"
@@ -245,6 +255,7 @@ else if (_summary is not null)
         if (_loadedTaskId == TaskId) return;
         var requestedTaskId = TaskId;
         _loadedTaskId = TaskId;
+        _returnToChecks = false;
         _tool = null;
         _summary = null;
         _exportError = null;

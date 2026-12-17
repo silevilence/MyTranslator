@@ -67,4 +67,5 @@
   <data name="Matches" xml:space="preserve"><value>全任务匹配 {0} / {1}</value></data>
   <data name="Updated" xml:space="preserve"><value>已保存，保留当前段。再次定位时刷新匹配。</value></data>
   <data name="Find" xml:space="preserve"><value>搜索与筛选</value></data>
+  <data name="Filterquantity" xml:space="preserve"><value>数量差异</value></data>
 </root>

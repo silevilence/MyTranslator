@@ -1,0 +1,135 @@
+@namespace MyTranslator.Shared.Components
+@implements IDisposable
+@inject WorkbenchClient Client
+@inject ImportExportService Import
+@inject ApiErrorMessageProvider Errors
+@inject IStringLocalizer<DeliveryPanel> L
+
+<MudText Typo="Typo.h2">@Summary.Source?.FileName · @Summary.FileType</MudText>
+@if (Summary.Files is { Count: > 0 })
+{
+    <MudText>@L["Members", string.Join("、", Summary.Files.Select(f => f.FileName))]</MudText>
+}
+@if (Summary.Progress is { } progress)
+{
+    <MudText>@L["Progress", progress.TotalSegments, progress.TotalSegments - progress.ConfirmedSegments]</MudText>
+}
+@if (_error is not null) { <ErrorBanner Message="@_error" OnRetry="LoadAsync" /> }
+else if (_checks is null) { <MudSkeleton Height="120px" /> }
+else
+{
+    <MudText Typo="Typo.h2" Class="mt-3">@L["Total", _checks.AffectedSegments, _checks.ItemCount]</MudText>
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+        @foreach (var kind in Categories)
+        {
+            var issues = _checks.Items.Where(i => i.Kind == kind).ToList();
+            <MudButton Size="Size.Small" Disabled="issues.Count == 0" OnClick="() => OnLocate.InvokeAsync(issues[0].Order)">
+                @if (kind is "high" or "medium" or "low") { <ReviewSeverity Level="@kind" /> }
+                else { @L[kind] }
+                @issues.Count
+            </MudButton>
+        }
+    </MudStack>
+    @foreach (var (key, check) in _checks.Coverage)
+    {
+        <MudText Typo="Typo.caption" Class="me-3">@L[key] · @L[check.Status] @check.CheckedSegments / @_checks.TotalCount</MudText>
+    }
+    @if (_checks.Items.Count > 0)
+    {
+        <MudTable T="Finding" Items="_checks.Items" Dense="true" Virtualize="true" Height="160px">
+            <RowTemplate>
+                <MudTd><MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => OnLocate.InvokeAsync(context.Order)">@L["Jump", context.Order]</MudButton></MudTd>
+                <MudTd>
+                    @if (context.Kind is "high" or "medium" or "low") { <ReviewSeverity Level="@context.Kind" /> }
+                    else { @L[context.Kind] }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+}
+<MudButton OnClick="ReadAsync" Disabled="_reading" StartIcon="@Icons.Material.Filled.MenuBook">@L["Read"]</MudButton>
+@if (_rows is not null)
+{
+    <MudTable T="Segment" Items="_rows" Virtualize="true" Dense="true" Height="260px">
+        <RowTemplate>
+            <MudTd><MudButton OnClick="() => OnLocate.InvokeAsync(context.Order)">@context.Order</MudButton></MudTd>
+            <MudTd>@context.SourceText</MudTd>
+            <MudTd>@context.TargetText</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    /// <summary>当前任务摘要。</summary>
+    [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }
+    /// <summary>已生效的任务语言。</summary>
+    [Parameter, EditorRequired] public required LanguagePair Language { get; set; }
+    /// <summary>按原文序号回到编辑器。</summary>
+    [Parameter] public EventCallback<int> OnLocate { get; set; }
+    private static readonly string[] Categories = ["missing", "quantity", "rule", "high", "medium", "low", "term", "tm", "failed"];
+    private sealed record Finding(int Order, string Kind);
+    private sealed record Coverage(string Status, int CheckedSegments);
+    private sealed record Checks(int TotalCount, int AffectedSegments, int ItemCount, List<Finding> Items, Dictionary<string, Coverage> Coverage);
+    private Checks? _checks;
+    private TaskSummary? _previous;
+    private LanguagePair? _pair;
+    private string? _error;
+    private CancellationTokenSource? _request;
+    private List<Segment>? _rows;
+    private bool _reading;
+
+    protected override Task OnParametersSetAsync() => _previous == Summary && _pair == Language ? Task.CompletedTask : LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _previous = Summary;
+        _pair = Language;
+        _request?.Cancel();
+        _request?.Dispose();
+        _request = new();
+        var ct = _request.Token;
+        _checks = null;
+        _rows = null;
+        _error = null;
+        try
+        {
+            var checks = await Client.RequestAsync<Checks>($"tasks/{Summary.TaskId}/checks",
+                new { Summary.ExtractionRevision, Language.SourceLanguage, Language.TargetLanguage }, ct);
+            if (!ct.IsCancellationRequested) _checks = checks;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { if (!ct.IsCancellationRequested) _error = Errors.ForException(ex); }
+    }
+
+    private async Task ReadAsync()
+    {
+        if (_rows is not null) { _rows = null; return; }
+        _reading = true;
+        var ct = _request!.Token;
+        try
+        {
+            var rows = new List<Segment>();
+            string? cursor = null;
+            do
+            {
+                var page = await Import.GetSegmentsAsync(Summary.TaskId, cursor, ct);
+                if (ct.IsCancellationRequested) return;
+                if (page.ExtractionRevision != Summary.ExtractionRevision)
+                {
+                    _error = Errors.ForError(409, "extraction_revision_changed");
+                    return;
+                }
+                rows.AddRange(page.Items);
+                cursor = page.NextCursor;
+            } while (cursor is not null);
+            _rows = rows;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
+        { if (!ct.IsCancellationRequested) _error = Errors.ForException(ex); }
+        finally { _reading = false; }
+    }
+
+    public void Dispose() { _request?.Cancel(); _request?.Dispose(); }
+}
