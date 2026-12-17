@@ -118,9 +118,12 @@ public class ImportExportService
     public async Task<TaskListPage> GetTasksAsync(
         string? status,
         string? cursor,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? name = null, bool pending = false, bool recent = false)
     {
         var query = new StringBuilder($"?limit={SegmentPageSize}");
+        if (!string.IsNullOrWhiteSpace(name)) query.Append("&name=").Append(Uri.EscapeDataString(name));
+        if (pending) query.Append("&pending=true");
+        if (recent) query.Append("&recent=true");
         if (!string.IsNullOrWhiteSpace(status))
         {
             query.Append("&status=").Append(Uri.EscapeDataString(status));

@@ -120,4 +120,5 @@
   <data name="HasContext" xml:space="preserve"><value>使用已保存背景</value></data>
   <data name="TermsOn" xml:space="preserve"><value>注入命中的术语</value></data>
   <data name="TermsOff" xml:space="preserve"><value>不注入术语</value></data>
+  <data name="Locate" xml:space="preserve"><value>定位第 {0} 段</value></data>
 </root>

@@ -114,6 +114,7 @@ public sealed class SegmentEditingService(AppDbContext database, TaskOperationLo
         }
         var confirmation = SegmentConfirmationStatusExtensions.ParseWireValue(status);
         var changed = target != segment.TargetText || confirmation != segment.ConfirmationStatus;
+        if (changed) task.LastActivityAt = DateTimeOffset.UtcNow;
         if (confirmation == SegmentConfirmationStatus.Confirmed && changed)
         {
             if (string.IsNullOrWhiteSpace(sourceLanguage) || string.IsNullOrWhiteSpace(targetLanguage))

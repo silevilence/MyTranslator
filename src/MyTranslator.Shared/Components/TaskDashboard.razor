@@ -38,6 +38,10 @@
 </div>
 
 <div class="mt-tasklist-filter">
+    <MudTextField T="string" Label="@Localizer["Name"]" @bind-Value="_name" Immediate="true" DebounceInterval="300"
+                  @bind-Value:after="LoadFirstPageAsync" Variant="Variant.Outlined" />
+    <MudCheckBox T="bool" @bind-Value="_pending" @bind-Value:after="LoadFirstPageAsync" Label="@Localizer["PendingOnly"]" />
+    <MudCheckBox T="bool" @bind-Value="_recent" @bind-Value:after="LoadFirstPageAsync" Label="@Localizer["Recent"]" />
     <MudSelect T="string"
                Label="@Localizer["FilterLabel"]"
                Variant="Variant.Outlined"
@@ -104,7 +108,7 @@ else
                     {
                         <MudText Typo="Typo.caption">
                             @Localizer["Pending", progress.TotalSegments - progress.ConfirmedSegments]
-                            @Localizer["LastActivity", FormatCreatedAt(item.LatestTranslationRun?.FinishedAt ?? item.LatestTranslationRun?.CreatedAt ?? item.CreatedAt)]
+                            @Localizer["LastActivity", FormatCreatedAt(item.LastActivityAt ?? item.CreatedAt)]
                         </MudText>
                         <ProgressBoard Status="@item.Status" Progress="progress" />
                     }
@@ -164,6 +168,8 @@ else
 }
 
 @code {
+    private string? _name;
+    private bool _pending, _recent;
     private string _status = string.Empty;
     private IReadOnlyList<TaskListItem>? _items;
     private readonly List<string?> _pageStarts = [null];
@@ -225,7 +231,7 @@ else
         var generation = ++_loadGeneration;
         try
         {
-            var page = await Import.GetTasksAsync(CurrentStatus, null, _lifetime.Token);
+            var page = await Import.GetTasksAsync(CurrentStatus, null, _lifetime.Token, _name, _pending, _recent);
             if (generation != _loadGeneration)
             {
                 return; // 筛选已再次切换：丢弃过期首页响应
@@ -261,7 +267,7 @@ else
         var generation = _loadGeneration;
         try
         {
-            var page = await Import.GetTasksAsync(CurrentStatus, _cursor, _lifetime.Token);
+            var page = await Import.GetTasksAsync(CurrentStatus, _cursor, _lifetime.Token, _name, _pending, _recent);
             if (generation != _loadGeneration)
             {
                 return; // 筛选已在途切换：旧筛选分页结果作废，避免混入新筛选列表或续用旧游标（契约 §4.5 invalid_cursor）
@@ -305,7 +311,7 @@ else
         var status = CurrentStatus;
         try
         {
-            var page = await Import.GetTasksAsync(status, _pageStarts[index], _lifetime.Token);
+            var page = await Import.GetTasksAsync(status, _pageStarts[index], _lifetime.Token, _name, _pending, _recent);
             if (generation != _loadGeneration) return;
             var offset = index * 100;
             var hasTail = index + 1 < _pageStarts.Count;

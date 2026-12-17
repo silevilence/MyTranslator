@@ -1,6 +1,7 @@
 @namespace MyTranslator.Shared.Components
 @using Microsoft.AspNetCore.Components.Sections
 @implements IAsyncDisposable
+@inject WorkbenchClient Workbench
 @inject ImportExportService Import
 @inject SegmentEditingService Editing
 @inject EditorDiagnosticsService DiagnosticsApi
@@ -17,7 +18,27 @@
     <MudButton Size="Size.Small" OnClick="ToggleDetailAsync">@L[_detailCollapsed ? "OpenPanel" : "ClosePanel"]</MudButton>
 </SectionContent>
 <div class="mt-editor" id="@_elementId" tabindex="0" @onkeydown="HandleShortcutsAsync">
+    @if (_search)
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
+            <MudTextField T="string" Margin="Margin.Dense" Label="@L["SourceSearch"]" Immediate="true" @bind-Value="_source" @bind-Value:after="ResetSearch" />
+            <MudTextField T="string" Margin="Margin.Dense" Label="@L["TargetSearch"]" Immediate="true" @bind-Value="_target" @bind-Value:after="ResetSearch" />
+            <MudNumericField T="int" Margin="Margin.Dense" Label="@L["GoOrder"]" Min="1" Max="_total" @bind-Value="_order" Immediate="true" />
+            @foreach (var field in Filters)
+            {
+                <MudSelect T="string" Margin="Margin.Dense" Label="@L[field[0]]" Value="@Filter(field[0])" ValueChanged="value => SetFilter(field[0], value)" Clearable="true">
+                    @foreach (var code in field.Skip(1)) { <MudSelectItem Value="@(code)">@L["Filter" + code]</MudSelectItem> }
+                </MudSelect>
+            }
+            <MudButton OnClick="() => LocateAsync(_order, 0)" Disabled="NavigationLocked" Color="Color.Primary">@L["Search"]</MudButton>
+            <MudButton OnClick="() => LocateAsync(CurrentOrder, -1)" Disabled="NavigationLocked">@L["PrevHit"]</MudButton>
+            <MudButton OnClick="() => LocateAsync(CurrentOrder, 1)" Disabled="NavigationLocked">@L["NextHit"]</MudButton>
+            <MudButton OnClick="NextUnconfirmedAsync" Disabled="NavigationLocked">@L["NextOpen"]</MudButton>
+            <MudText Typo="Typo.caption" role="status">@_matches</MudText>
+        </MudStack>
+    }
     <div class="mt-editor-toolbar">
+        <MudButton OnClick="() => _search = !_search" StartIcon="@Icons.Material.Filled.Search" Size="Size.Small">@L["Find"]</MudButton>
         @if (SourceFiles is { Count: > 1 })
         {
             <MudSelect T="int" Label="@L["Member"]" Value="_member" ValueChanged="ChooseMemberAsync" Margin="Margin.Dense" Disabled="_working">
@@ -91,8 +112,8 @@
                     <MudPaper Outlined="true" Elevation="0" Class="pa-3 mt-detail-card">
                         <SegmentEditorPanel @ref="_panel" CanConfirm="Language.CanConfirm" Draft="_draft" Disabled="Locked" OnChange="DraftChangedAsync"
                             SourceFileType="@FileFormatPresentation.ForSegment(FileType, SourceFiles, _draft?.Original)"
-                            CanPrevious="@(!NavigationLocked && _items.FindIndex(row => row.Id == _draft?.Original.Id) > 0)"
-                            CanNext="@(!NavigationLocked && (_nextCursor is not null || _items.FindIndex(row => row.Id == _draft?.Original.Id) < _items.Count - 1))"
+                            CanPrevious="@(!NavigationLocked && CurrentOrder > 1)"
+                            CanNext="@(!NavigationLocked && CurrentOrder < _total)"
                             OnPrevious="() => MoveAsync(-1)" OnNext="() => MoveAsync(1)" OnConfirmNext="ConfirmNextAsync"
                             OnSave="SaveAsync" OnConfirm="ConfirmCurrentAsync"
                             OnUnconfirm="UnconfirmCurrentAsync" OnClear="ClearAsync" OnKeyDown="EditorKeyAsync">
@@ -180,17 +201,78 @@
     private double _splitRatio = SplitLayout.DefaultRatio;
     private bool _detailCollapsed;
     private int _member;
+    private int _order = 1;
+    private int CurrentOrder => _draft?.Original.Order ?? 0;
+    private bool _search, _window;
+    private string? _source, _target, _status, _issue, _severity, _matches;
+    private static readonly string[][] Filters =
+    [
+        ["State", "unconfirmed", "pending", "translated", "confirmed"],
+        ["Problem", "failed", "rule", "term"], ["Level", "high", "medium", "low"]
+    ];
+    private string? Filter(string field) => field switch { "State" => _status, "Problem" => _issue, _ => _severity };
+    private void ResetSearch() { _matches = null; _order = 1; }
+    private void SetFilter(string field, string? value)
+    {
+        if (field == "State") _status = value;
+        else if (field == "Problem") _issue = value;
+        else _severity = value;
+        ResetSearch();
+    }
+
+    private Task NextUnconfirmedAsync() => RunAsync(() => LocateCoreAsync(CurrentOrder, 1, false, "unconfirmed"));
+    public Task JumpAsync(int order) => RunAsync(() => LocateCoreAsync(order, 0, false));
+    private Task LocateAsync(int order, int direction) => RunAsync(() => LocateCoreAsync(order, direction, true));
+
+    private async Task<SegmentWindow> GetWindowAsync(int order, int direction, bool filtered, string? status = null)
+    {
+        return await Workbench.RequestAsync<SegmentWindow>($"tasks/{TaskId}/locate", new
+        {
+            ExtractionRevision, order, direction, source = filtered ? _source : null, target = filtered ? _target : null,
+            status = filtered ? _status : status, issue = filtered ? _issue : null, severity = filtered ? _severity : null,
+            file = filtered && _member > 0 ? SourceFiles?[_member - 1].FileName : null,
+            Language.SourceLanguage, Language.TargetLanguage
+        }, _lifetime.Token);
+    }
+
+    private async Task LocateCoreAsync(int order, int direction, bool filtered, string? status = null)
+    {
+        if (Busy && IsDirty || _stale || _conflict is not null) return;
+        await SaveCoreAsync();
+        var window = await GetWindowAsync(order, direction, filtered, status);
+        _matches = L["Matches", window.Position, window.MatchCount];
+        if (window.Order is null) return;
+        if (!filtered) _member = 0;
+        _items = window.Items.ToList();
+        _draft = new(_items.First(row => row.Order == window.Order));
+        _total = window.TotalCount;
+        _nextCursor = null;
+        _window = true;
+        _selected.Clear();
+        _visibleSegment = null;
+    }
     private bool _restored;
     private ReadingPosition? _lastPosition;
     private IReadOnlyList<Segment> VisibleRows => _member > 0 && SourceFiles is not null
         ? _items.Where(row => row.SourceFileName == SourceFiles[_member - 1].FileName).ToArray() : _items;
 
-    private Task FromStartAsync() => ChooseMemberAsync(0);
+    private Task FromStartAsync() => RunAsync(async () =>
+    {
+        await SaveCoreAsync();
+        _member = 0;
+        _source = _target = _status = _issue = _severity = null;
+        ResetSearch();
+        _window = false;
+        _draft = null;
+        _items.Clear();
+        await ReloadCoreAsync();
+    });
 
     private Task ChooseMemberAsync(int member) => RunAsync(async () =>
     {
         await SaveCoreAsync();
         _member = member;
+        if (_window) { await LocateCoreAsync(1, 0, true); return; }
         _selected.Clear();
         while (VisibleRows.Count == 0 && _nextCursor is not null) await LoadMoreAsync();
         _draft = VisibleRows.FirstOrDefault() is { } row ? new(row) : null;
@@ -200,7 +282,7 @@
     private async Task RememberAsync()
     {
         if (_draft is null || _stale) return;
-        var position = new ReadingPosition(TaskId, ExtractionRevision, _draft.Original.Order, _member);
+        var position = new ReadingPosition(TaskId, ExtractionRevision, _draft.Original.Order, _member, _status, _issue, _severity);
         if (_lastPosition == position) return;
         _lastPosition = position;
         await position.SaveAsync(Js);
@@ -351,6 +433,18 @@
 
     private async Task ReloadCoreAsync()
     {
+        if (_window)
+        {
+            var window = await GetWindowAsync(CurrentOrder, 0, false);
+            _items = window.Items.ToList();
+            if (_items.FirstOrDefault(row => row.Order == CurrentOrder) is { } current)
+            {
+                if (!IsDirty) _draft = new(current);
+                else if (current.Version != _draft!.Original.Version) _conflict = current;
+            }
+            await RefreshDiagnosticsAsync();
+            return;
+        }
         var rows = new List<Segment>();
         string? cursor = null;
         do
@@ -374,6 +468,18 @@
         {
             var saved = await ReadingPosition.LoadAsync(Js, TaskId);
             var order = saved?.Restore(TaskId, ExtractionRevision);
+            if (order is not null)
+            {
+                (_status, _issue, _severity) = (saved!.Status, saved.Issue, saved.Severity);
+                _search = _status is not null || _issue is not null || _severity is not null;
+                if (order > _items.Count)
+                {
+                    await LocateCoreAsync(order.Value, 0, false);
+                    _restored = true;
+                    await RefreshDiagnosticsAsync();
+                    return;
+                }
+            }
             if (order is not null && saved!.Member > 0 && saved.Member <= SourceFiles?.Count) _member = saved.Member;
             while (_nextCursor is not null && (order > _items.Count ||
                    order is null && _items.All(row => row.ConfirmationStatus == "confirmed")))
@@ -432,6 +538,7 @@
         var saved = await Editing.SaveAsync(TaskId, _draft.Original.Id,
             new(ExtractionRevision, _draft.Original.Version, target, status, Language.SourceLanguage, Language.TargetLanguage), _lifetime.Token);
         Replace(saved);
+        if (_matches is not null) _matches = L["Updated"];
         _draft = new(saved);
         await OnDirtyChanged.InvokeAsync(false);
         _ = OnSaved.InvokeAsync();
@@ -550,6 +657,11 @@
     private async Task MoveCoreAsync(int delta)
     {
         var index = _items.FindIndex(row => row.Id == _draft?.Original.Id) + delta;
+        if (_window && (index < 0 || index >= _items.Count) && CurrentOrder + delta >= 1 && CurrentOrder + delta <= _total)
+        {
+            await LocateCoreAsync(CurrentOrder + delta, 0, false);
+            return;
+        }
         if (index >= _items.Count && _nextCursor is not null) await LoadMoreAsync();
         if (index >= 0 && index < _items.Count)
         {

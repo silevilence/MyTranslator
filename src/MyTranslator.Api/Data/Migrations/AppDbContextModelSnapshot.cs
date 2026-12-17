@@ -706,6 +706,7 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationTask", b =>
                 {
+                    b.Property<DateTimeOffset?>("LastActivityAt").HasColumnType("TEXT");
                     b.Property<Guid?>("GlossaryId").HasColumnType("TEXT");
                     b.Property<string>("BackgroundInformation").HasColumnType("TEXT");
                     b.Property<int>("ReferenceVersion").IsConcurrencyToken().HasColumnType("INTEGER");

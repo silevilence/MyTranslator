@@ -137,6 +137,7 @@ public sealed class TranslationRunService(
             CreatedAt = now
         };
         task.Status = TranslationTaskStatus.Processing;
+        task.LastActivityAt = now;
         database.TranslationRuns.Add(run);
         try
         {

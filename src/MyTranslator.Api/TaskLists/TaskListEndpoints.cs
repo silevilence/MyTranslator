@@ -7,6 +7,7 @@ public static class TaskListEndpoints
         endpoints.MapGet(
                 "/api/tasks",
                 async Task<IResult> (
+                    string? name, bool? pending, bool? recent,
                     string? status,
                     int? limit,
                     string? cursor,
@@ -19,7 +20,7 @@ public static class TaskListEndpoints
                             status,
                             limit ?? 100,
                             cursor,
-                            cancellationToken));
+                            cancellationToken, name, pending == true, recent == true));
                     }
                     catch (TaskListRequestException exception)
                     {

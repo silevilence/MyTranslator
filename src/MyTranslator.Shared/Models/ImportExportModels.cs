@@ -227,6 +227,7 @@ public sealed record LatestTranslationRun
 /// <summary>任务列表项（§4.5 响应形状）。</summary>
 public sealed record TaskListItem
 {
+    public DateTimeOffset? LastActivityAt { get; init; }
     public Guid TaskId { get; init; }
     public string? Status { get; init; }
     public TaskSource? Source { get; init; }

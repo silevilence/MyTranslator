@@ -44,4 +44,27 @@
   <data name="Memory" xml:space="preserve"><value>翻译记忆</value></data>
   <data name="History" xml:space="preserve"><value>历史</value></data>
   <data name="SavedVersion" xml:space="preserve"><value>最近保存 · 版本 {0}</value></data>
+  <data name="SourceSearch" xml:space="preserve"><value>原文</value></data>
+  <data name="TargetSearch" xml:space="preserve"><value>译文</value></data>
+  <data name="GoOrder" xml:space="preserve"><value>段号</value></data>
+  <data name="State" xml:space="preserve"><value>确认状态</value></data>
+  <data name="Problem" xml:space="preserve"><value>问题</value></data>
+  <data name="Level" xml:space="preserve"><value>审核等级</value></data>
+  <data name="Filterunconfirmed" xml:space="preserve"><value>未确认</value></data>
+  <data name="Filterpending" xml:space="preserve"><value>待翻译</value></data>
+  <data name="Filtertranslated" xml:space="preserve"><value>已翻译</value></data>
+  <data name="Filterconfirmed" xml:space="preserve"><value>已确认</value></data>
+  <data name="Filterfailed" xml:space="preserve"><value>运行失败</value></data>
+  <data name="Filterrule" xml:space="preserve"><value>规则违规</value></data>
+  <data name="Filterterm" xml:space="preserve"><value>术语未对齐</value></data>
+  <data name="Filterhigh" xml:space="preserve"><value>严重</value></data>
+  <data name="Filtermedium" xml:space="preserve"><value>一般</value></data>
+  <data name="Filterlow" xml:space="preserve"><value>提示</value></data>
+  <data name="Search" xml:space="preserve"><value>定位</value></data>
+  <data name="PrevHit" xml:space="preserve"><value>上一处</value></data>
+  <data name="NextHit" xml:space="preserve"><value>下一处</value></data>
+  <data name="NextOpen" xml:space="preserve"><value>下一未确认</value></data>
+  <data name="Matches" xml:space="preserve"><value>全任务匹配 {0} / {1}</value></data>
+  <data name="Updated" xml:space="preserve"><value>已保存，保留当前段。再次定位时刷新匹配。</value></data>
+  <data name="Find" xml:space="preserve"><value>搜索与筛选</value></data>
 </root>

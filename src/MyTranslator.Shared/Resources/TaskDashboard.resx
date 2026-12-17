@@ -106,5 +106,8 @@
   <data name="Format_vtt" xml:space="preserve"><value>WebVTT 字幕</value></data>
   <data name="Resume" xml:space="preserve"><value>继续上次校对 · 第 {0} 段</value></data>
   <data name="Pending" xml:space="preserve"><value>未确认 {0} 段 · 问题统计未检查</value></data>
-  <data name="LastActivity" xml:space="preserve"><value>最近创建或翻译 {0}</value></data>
+  <data name="LastActivity" xml:space="preserve"><value>最近活动 {0}</value></data>
+  <data name="Name" xml:space="preserve"><value>任务名称或网址</value></data>
+  <data name="PendingOnly" xml:space="preserve"><value>有待校对译文</value></data>
+  <data name="Recent" xml:space="preserve"><value>最近活动优先</value></data>
 </root>

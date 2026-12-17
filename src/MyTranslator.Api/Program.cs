@@ -35,6 +35,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<FileTaskService>();
 builder.Services.AddScoped<TaskListService>();
+builder.Services.AddScoped<WorkbenchService>();
 builder.Services.AddScoped<AiConfigurationService>();
 builder.Services.AddScoped<TermService>();
 builder.Services.AddScoped<GlossaryService>();
@@ -164,6 +165,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }))
 app.MapTokenEndpoints();
 app.MapAiConfigurationEndpoints();
 app.MapTaskListEndpoints();
+app.MapWorkbenchEndpoints();
 app.MapFileTaskEndpoints();
 app.MapTranslationEndpoints();
 app.MapReviewEndpoints();

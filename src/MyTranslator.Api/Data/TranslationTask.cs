@@ -2,6 +2,7 @@ namespace MyTranslator.Api.Data;
 
 public sealed class TranslationTask
 {
+    public DateTimeOffset? LastActivityAt { get; set; }
     public Guid Id { get; set; }
     public Guid? GlossaryId { get; set; } = Glossary.DefaultId;
     public string? BackgroundInformation { get; set; }

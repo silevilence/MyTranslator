@@ -14,7 +14,7 @@ public sealed record TaskListItemResponse(
     int ExtractionRevision,
     TaskProgressResponse Progress,
     LatestTranslationRunResponse? LatestTranslationRun,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset LastActivityAt);
 
 public sealed record TaskListSourceResponse(
     string Kind,

@@ -180,7 +180,7 @@
                         <Virtualize TItem="RunFailureItem" ItemsProvider="ProvideFailuresAsync" OverscanCount="6">
                             <ItemContent Context="item">
                                 <div class="mt-run-failure-row" role="listitem">
-                                    <code class="mt-mono mt-run-failure-order">@item.Order</code>
+                                    <MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => OnLocate.InvokeAsync(item.Order)">@Localizer["Locate", item.Order]</MudButton>
                                     <div class="mt-run-failure-info">
                                         <MudText Typo="Typo.body2">@ErrorProvider.ForFailureCode(item.Code)</MudText>
                                         <MudText Typo="Typo.caption" Color="Color.Secondary">
@@ -226,6 +226,8 @@
 </section>
 
 @code {
+    /// <summary>定位失败分段。</summary>
+    [Parameter] public EventCallback<int> OnLocate { get; set; }
     /// <summary>本次运行范围的任务计数。</summary>
     [Parameter] public TaskProgress? Progress { get; set; }
     /// <summary>已保存的参考资料。</summary>

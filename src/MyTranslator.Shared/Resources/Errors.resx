@@ -294,4 +294,5 @@
   <data name="invalid_task_reference_version" xml:space="preserve"><value>参考资料版本无效，请重新加载。</value></data>
   <data name="task_reference_version_conflict" xml:space="preserve"><value>参考资料已在其他位置修改。请取消当前修改、重新加载后再编辑。</value></data>
   <data name="invalid_background_information" xml:space="preserve"><value>背景信息不能超过 4000 个字符。</value></data>
+  <data name="invalid_search" xml:space="preserve"><value>筛选条件无效，请重新选择。</value></data>
 </root>

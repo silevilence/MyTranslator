@@ -128,6 +128,7 @@ public sealed class ReviewRunService(
                 MarkupTableJson = segment.MarkupTableJson
             }).ToList()
         };
+        task.LastActivityAt = now;
         database.ReviewRuns.Add(run);
         try
         {

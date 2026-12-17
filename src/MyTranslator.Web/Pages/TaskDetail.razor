@@ -128,7 +128,7 @@ else if (_summary is not null)
                 }
             </div>
             <div hidden="@(_tool != "Translate")">
-                    <TranslationRunPanel Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                    <TranslationRunPanel OnLocate="JumpAsync" Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                          TaskId="TaskId"
                                          ExtractionRevision="_summary.ExtractionRevision"
                                          ExternalBusy="_reviewRunActive || _editorDirty || _referenceBlocked"
@@ -137,7 +137,7 @@ else if (_summary is not null)
                                          OnTaskStateChanged="OnRunTaskStateChangedAsync" />
             </div>
             <div hidden="@(_tool != "Review")">
-                    <ReviewRunPanel Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                    <ReviewRunPanel OnLocate="JumpAsync" Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
                                     TaskId="TaskId"
                                     ExtractionRevision="_summary.ExtractionRevision"
                                     ExternalBusy="_translationRunActive || _editorDirty || _referenceBlocked"
@@ -197,6 +197,13 @@ else if (_summary is not null)
     ];
     private string? _tool;
     private void Toggle(string action) => _tool = _tool == action ? null : action;
+    private async Task JumpAsync(int order)
+    {
+        if (_segmentList is null) return;
+        CloseTool();
+        await _segmentList.JumpAsync(order);
+    }
+
     private void CloseTool() => _tool = null;
     private void CloseOnEscape(KeyboardEventArgs args) { if (args.Key == "Escape") CloseTool(); }
 

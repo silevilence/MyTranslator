@@ -12,7 +12,7 @@ public sealed class TaskListService(AppDbContext database)
         string? status,
         int limit,
         string? cursor,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? name = null, bool pending = false, bool recent = false)
     {
         if (!PaginationLimits.Contains(limit))
         {
@@ -37,6 +37,8 @@ public sealed class TaskListService(AppDbContext database)
         }
 
         var statusWireValue = statusFilter?.ToWireValue();
+        if (!string.IsNullOrWhiteSpace(name) || pending || recent)
+            statusWireValue = System.Text.Json.JsonSerializer.Serialize(new { status, name, pending, recent });
         await using var transaction = await database.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
             cancellationToken);
@@ -46,6 +48,8 @@ public sealed class TaskListService(AppDbContext database)
             taskQuery = taskQuery.Where(task => task.Status == statusFilter);
         }
 
+        if (pending)
+            taskQuery = taskQuery.Where(t => t.Segments.Any(s => s.ConfirmationStatus == SegmentConfirmationStatus.Translated));
         var rows = await taskQuery
             .Select(task => new
             {
@@ -62,18 +66,21 @@ public sealed class TaskListService(AppDbContext database)
                 CompletedSegments = task.Segments.Count(segment => segment.TargetText != null),
                 ConfirmedSegments = task.Segments.Count(segment => segment.ConfirmationStatus == SegmentConfirmationStatus.Confirmed),
                 TotalSegments = task.Segments.Count,
-                task.CreatedAt
+                task.CreatedAt,
+                Activity = task.LastActivityAt ?? task.CreatedAt
             })
             .ToListAsync(cancellationToken);
         var position = cursor is null ? null : TaskListCursor.Decode(cursor, statusWireValue);
         var orderedRows = rows
-            .OrderByDescending(task => task.CreatedAt)
+            .Where(t => string.IsNullOrWhiteSpace(name) || t.FileName.Contains(name, StringComparison.OrdinalIgnoreCase) ||
+                t.RequestedUrl?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)
+            .OrderByDescending(task => recent ? task.Activity : task.CreatedAt)
             .ThenByDescending(task => task.Id);
         var pageRows = (position is null
                 ? orderedRows
                 : orderedRows.Where(task =>
-                    task.CreatedAt < position.CreatedAt ||
-                    task.CreatedAt == position.CreatedAt && task.Id.CompareTo(position.TaskId) < 0))
+                    (recent ? task.Activity : task.CreatedAt) < position.CreatedAt ||
+                    (recent ? task.Activity : task.CreatedAt) == position.CreatedAt && task.Id.CompareTo(position.TaskId) < 0))
             .Take(limit + 1)
             .ToList();
         var hasNextPage = pageRows.Count > limit;
@@ -119,11 +126,11 @@ public sealed class TaskListService(AppDbContext database)
                         latestRun.CreatedAt,
                         latestRun.FinishedAt)
                     : null,
-                task.CreatedAt))
+                task.CreatedAt, task.Activity))
             .ToArray();
 
         var nextCursor = hasNextPage
-            ? TaskListCursor.Encode(statusWireValue, items[^1].CreatedAt, items[^1].TaskId)
+            ? TaskListCursor.Encode(statusWireValue, recent ? items[^1].LastActivityAt : items[^1].CreatedAt, items[^1].TaskId)
             : null;
         await transaction.CommitAsync(cancellationToken);
         return new TaskListPage(items, nextCursor);

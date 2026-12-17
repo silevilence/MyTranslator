@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 namespace MyTranslator.Shared.Services;
 
 /// <summary>仅保存定位数字，不写入文件内容、检索词和草稿。</summary>
-public sealed record ReadingPosition(Guid TaskId, int Revision, int Order, int Member)
+public sealed record ReadingPosition(Guid TaskId, int Revision, int Order, int Member, string? Status = null, string? Issue = null, string? Severity = null)
 {
     public int? Restore(Guid task, int revision) =>
         TaskId == task && Revision == revision && Order > 0 ? Order : null;
