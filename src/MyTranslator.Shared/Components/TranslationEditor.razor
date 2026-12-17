@@ -434,9 +434,9 @@
         Replace(saved);
         _draft = new(saved);
         await OnDirtyChanged.InvokeAsync(false);
-        await OnSaved.InvokeAsync();
+        _ = OnSaved.InvokeAsync();
         if (!batch) Snackbar.Add(L["Saved"], Severity.Success);
-        await RefreshDiagnosticsAsync();
+        _ = RefreshDiagnosticsAsync();
     }
 
     private async Task BatchAsync(bool confirmed)
@@ -449,9 +449,9 @@
             rows.Select(row => new SegmentVersion(row.Id, row.Version)).ToArray(), Language.SourceLanguage, Language.TargetLanguage), _lifetime.Token);
         foreach (var row in saved) Replace(row);
         if (_draft is not null) _draft = new(_items.First(row => row.Id == _draft.Original.Id));
-        await OnSaved.InvokeAsync();
+        _ = OnSaved.InvokeAsync();
         Snackbar.Add(L["Saved"], Severity.Success);
-        await RefreshDiagnosticsAsync();
+        _ = RefreshDiagnosticsAsync();
     }
 
     private void Replace(Segment segment)
