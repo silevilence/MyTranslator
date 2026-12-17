@@ -66,4 +66,5 @@
   <data name="PreviewSegmentsEmpty" xml:space="preserve">
     <value>预览范围内没有可译分段（匹配内容均为受保护内容）</value>
   </data>
+  <data name="SelectorAdvice" xml:space="preserve"><value>请检查提取范围和 CSS 选择器后重试。</value></data>
 </root>

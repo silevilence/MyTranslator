@@ -29,9 +29,9 @@
                           HelperText="@Localizer["UrlHelper"]"
                           Variant="Variant.Outlined"
                           InputType="InputType.Url"
-                          @bind-Value="_url"
+                          Immediate="true" @bind-Value="_url" @bind-Value:after="() => _urlError = null"
                           Error="_urlError is not null"
-                          ErrorText="_urlError"
+                          ErrorText="@_urlError"
                           Class="mt-4" />
 
             <div class="mt-6">
@@ -87,7 +87,8 @@
         }
         catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)
         {
-            Snackbar.Add(ErrorProvider.ForException(ex), Severity.Error);
+            _urlError = ErrorProvider.ForException(ex);
+            Snackbar.Add(_urlError, Severity.Error);
         }
         finally
         {

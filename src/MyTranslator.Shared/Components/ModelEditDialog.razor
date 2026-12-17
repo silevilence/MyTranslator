@@ -15,7 +15,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_modelIdError is not null"
-                          ErrorText="_modelIdError" />
+                          ErrorText="@_modelIdError" />
             <MudTextField T="string"
                           Label="@Localizer["DisplayNameLabel"]"
                           Variant="Variant.Outlined"
@@ -23,7 +23,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_displayNameError is not null"
-                          ErrorText="_displayNameError" />
+                          ErrorText="@_displayNameError" />
             <MudSelect T="string" Label="@Localizer["FormatLabel"]" HelperText="@Localizer["FormatHelp"]"
                        Variant="Variant.Outlined" @bind-Value="_translationMessageFormat" Disabled="_saving">
                 @foreach (var format in TranslationMessageFormats.All)

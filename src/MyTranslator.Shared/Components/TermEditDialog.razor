@@ -15,7 +15,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_sourceTermError is not null"
-                          ErrorText="_sourceTermError" />
+                          ErrorText="@_sourceTermError" />
             <MudTextField T="string"
                           Label="@Localizer["TargetTermLabel"]"
                           HelperText="@Localizer["TargetTermHelper"]"
@@ -24,7 +24,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_targetTermError is not null"
-                          ErrorText="_targetTermError" />
+                          ErrorText="@_targetTermError" />
             <div class="mt-term-form-languages">
                 <MudTextField T="string"
                               Label="@Localizer["SourceLanguageLabel"]"
@@ -35,7 +35,7 @@
                               Immediate="true"
                               Disabled="_saving"
                               Error="_sourceLanguageError is not null"
-                              ErrorText="_sourceLanguageError" />
+                              ErrorText="@_sourceLanguageError" />
                 <MudTextField T="string"
                               Label="@Localizer["TargetLanguageLabel"]"
                               HelperText="@Localizer["LanguageHelper"]"
@@ -45,7 +45,7 @@
                               Immediate="true"
                               Disabled="_saving"
                               Error="_targetLanguageError is not null"
-                              ErrorText="_targetLanguageError" />
+                              ErrorText="@_targetLanguageError" />
             </div>
             <MudTextField T="string"
                           Label="@Localizer["NotesLabel"]"
@@ -56,7 +56,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_notesError is not null"
-                          ErrorText="_notesError" />
+                          ErrorText="@_notesError" />
             <MudSwitch @bind-Value="_caseSensitive" Label="@Localizer["CaseSensitiveLabel"]" Disabled="_saving" />
             @if (_conflictNotice is not null)
             {

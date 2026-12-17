@@ -38,7 +38,7 @@
     }
     @if (_error is not null)
     {
-        @if (_reference is null) { <ErrorBanner Message="_error" OnRetry="LoadAsync" /> }
+        @if (_reference is null) { <ErrorBanner Message="@_error" OnRetry="LoadAsync" /> }
         else { <MudAlert Severity="Severity.Error" Class="mt-3" role="alert">@_error</MudAlert> }
     }
 </MudPaper>

@@ -23,7 +23,7 @@
         </MudStack>
     }
     <MudText Typo="Typo.body2" Class="mt-2">@Localizer["Help"]</MudText>
-    @if (_error is not null) { <ErrorBanner Message="_error" OnRetry="LoadAsync" /> }
+    @if (_error is not null) { <ErrorBanner Message="@_error" OnRetry="LoadAsync" /> }
 </MudPaper>
 
 @code {

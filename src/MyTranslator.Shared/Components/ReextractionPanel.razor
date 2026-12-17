@@ -14,9 +14,9 @@
                       Label="@Localizer["SelectorLabel"]"
                       HelperText="@Localizer["SelectorHelper"]"
                       Variant="Variant.Outlined"
-                      @bind-Value="_selector"
+                      Immediate="true" @bind-Value="_selector" @bind-Value:after="SelectorChanged"
                       Error="_selectorError is not null"
-                      ErrorText="_selectorError"
+                      ErrorText="@_selectorError"
                       Disabled="_creating || _applying" />
         <div class="mt-4">
             <MudButton Variant="Variant.Filled" Color="Color.Primary"
@@ -106,6 +106,12 @@
         return Import.GetReextractionPreviewSegmentsAsync(TaskId, preview.PreviewId, cursor, cancellationToken);
     }
 
+    private void SelectorChanged()
+    {
+        _selectorError = null;
+        _preview = null;
+    }
+
     private async Task CreatePreviewAsync()
     {
         _creating = true;
@@ -119,12 +125,7 @@
         }
         catch (ApiErrorException ex)
         {
-            _selectorError = ex.Code switch
-            {
-                "invalid_selector" => Localizer["ErrorInvalidSelector"],
-                "selector_no_match" => Localizer["ErrorSelectorNoMatch"],
-                _ => ErrorProvider.ForError(ex),
-            };
+            _selectorError = ErrorProvider.ForError(ex) + " " + Localizer["SelectorAdvice"];
         }
         catch (HttpRequestException)
         {

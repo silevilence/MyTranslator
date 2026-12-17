@@ -13,7 +13,7 @@
                           Immediate="true"
                           Disabled="_saving"
                           Error="_nameError is not null"
-                          ErrorText="_nameError" />
+                          ErrorText="@_nameError" />
             <MudSelect T="string"
                        Label="@Localizer["KindLabel"]"
                        HelperText="@Localizer["KindHelper"]"
@@ -21,7 +21,7 @@
                        @bind-Value="_kind"
                        Disabled="_saving"
                        Error="_kindError is not null"
-                       ErrorText="_kindError">
+                       ErrorText="@_kindError">
                 @foreach (var kind in KindOptions)
                 {
                     <MudSelectItem Value="@kind">@KindLabel(kind)</MudSelectItem>
@@ -34,7 +34,7 @@
                           @bind-Value="_baseUrl"
                           Disabled="_saving"
                           Error="_baseUrlError is not null"
-                          ErrorText="_baseUrlError" />
+                          ErrorText="@_baseUrlError" />
             <MudTextField T="string" Immediate="true"
                           Label="@Localizer["ApiKeyLabel"]"
                           HelperText="@ApiKeyHelper"
@@ -43,7 +43,7 @@
                           @bind-Value="_apiKey"
                           Disabled="_saving"
                           Error="_apiKeyError is not null"
-                          ErrorText="_apiKeyError" />
+                          ErrorText="@_apiKeyError" />
             <div class="mt-provider-form-switches">
                 <MudSwitch @bind-Value="_enabled" Label="@Localizer["EnabledLabel"]" Disabled="_saving" />
                 <MudSwitch @bind-Value="_isDefault" Label="@Localizer["DefaultLabel"]" Disabled="_saving" />
@@ -65,7 +65,7 @@
                               @bind-Value="_requestTimeout"
                               Disabled="_saving"
                               Error="_timeoutError is not null"
-                              ErrorText="_timeoutError" />
+                              ErrorText="@_timeoutError" />
                 <MudNumericField T="int"
                                  Label="@Localizer["MaxAttemptsLabel"]"
                                  HelperText="@Localizer["MaxAttemptsHelper"]"
