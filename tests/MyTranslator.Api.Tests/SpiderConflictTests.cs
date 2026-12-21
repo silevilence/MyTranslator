@@ -7,6 +7,22 @@ namespace MyTranslator.Api.Tests;
 public sealed partial class SpiderTests
 {
     [Fact]
+    public async Task RevertingToPreviousTextDoesNotHideAnUnresolvedConflict()
+    {
+        using var factory = new ApiFactory();
+        var server = new SpiderServer();
+        using var client = Client(factory, server);
+        var id = await ImportBook(client);
+        var path = $"/api/tasks/{id}/spider/";
+        var update = await Edit(client, id, (await Segments(client, id))[0], "<x1>初冬</x1>");
+        server.Chapters[0].Paragraphs[0] = new(0, "**冬**", "**深冬**", "translated", "r2");
+        await Post(client, path + "segments", new { extractionRevision = 1, items = new[] { update } });
+        await Edit(client, id, (await Segments(client, id))[0], "<x1>冬天</x1>");
+        var changes = await client.GetFromJsonAsync<JsonElement>(path + "changes");
+        Assert.Equal("conflict", Assert.Single(changes.GetProperty("items").EnumerateArray()).GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task ActiveRunAndStaleRevisionCannotSubmit()
     {
         var provider = new TranslationApiTests.BlockingTranslationProvider();

@@ -54,6 +54,17 @@ public sealed partial class SpiderTests
         Assert.Equal("conflict", items[0].GetProperty("status").GetString());
         Assert.Equal("丙", items[0].GetProperty("remoteText").GetString());
         Assert.Equal("ready", items[1].GetProperty("status").GetString());
+        // 尚未处理冲突时再次同步章名，不能把冲突行变为可直接覆盖的普通待提交行。
+        server.Chapters[0] = server.Chapters[0] with { Title = "春山" };
+        server.Chapters[0].Paragraphs[2] = server.Chapters[0].Paragraphs[2] with { Version = "r3" };
+        preview = await client.GetFromJsonAsync<JsonElement>(path + "source");
+        await Post(client, path + "source", SourceRequest(preview, "revise"));
+        var change = (await client.GetFromJsonAsync<JsonElement>(path + "changes")).GetProperty("items")[0];
+        Assert.Equal("conflict", change.GetProperty("status").GetString());
+        Assert.Equal("r3", change.GetProperty("remoteVersion").GetString());
+        await Error(await client.PostAsJsonAsync(path + "segments", new { extractionRevision = 3, items = new[] { change } }),
+            409, "spider_conflict");
+        Assert.Empty(server.Sent);
     }
 
     [Fact]

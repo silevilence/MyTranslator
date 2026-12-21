@@ -107,6 +107,11 @@ internal sealed partial class SpiderService
         var paragraph = row.Paragraph;
         SegmentHistory.Record(segment, "source_revision");
         segment.Version++;
+        if (paragraph.Issue == "conflict" && paragraph.Remote.TranslatedText == remote.TranslatedText)
+        {
+            paragraph.Observed = remote;
+            return;
+        }
         paragraph.Issue = null;
         paragraph.Observed = null;
         if (paragraph.Remote.TranslatedText == remote.TranslatedText) return;

@@ -71,6 +71,7 @@ internal sealed class SpiderClient(IHttpClientFactory factory, IConfiguration co
                     403 => new SpiderException("spider_forbidden", 403),
                     404 => new SpiderException("spider_not_found", 404),
                     409 => new SpiderException("spider_conflict", 409),
+                    413 => new SpiderException("spider_batch_too_large", 413),
                     400 or 422 => new SpiderException("spider_invalid_data"),
                     _ => new SpiderException("spider_unavailable", 502)
                 };

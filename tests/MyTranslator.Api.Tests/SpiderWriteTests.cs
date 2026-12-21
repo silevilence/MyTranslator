@@ -9,11 +9,13 @@ public sealed partial class SpiderTests
     {
         public List<JsonElement> Sent { get; } = [];
         public bool DropReceipt { get; set; }
+        public bool RejectSize { get; set; }
         private readonly Dictionary<Guid, object> _receipts = [];
 
         private HttpResponseMessage Save(JsonElement batch)
         {
             Sent.Add(batch);
+            if (RejectSize) return new(System.Net.HttpStatusCode.RequestEntityTooLarge);
             var requestId = batch.GetProperty("requestId").GetGuid();
             if (_receipts.TryGetValue(requestId, out var receipt)) return Json(receipt);
             var results = new List<object>();
@@ -49,6 +51,45 @@ public sealed partial class SpiderTests
         });
         response.EnsureSuccessStatusCode();
         return new { segmentId = id, version = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32() };
+    }
+
+    [Fact]
+    public async Task OversizedAndRejectedBatchesCanBeReselectedWithoutReplayingAnyReceipt()
+    {
+        using var factory = new ApiFactory();
+        var server = new SpiderServer();
+        using var client = Client(factory, server);
+        var id = await ImportBook(client);
+        var path = $"/api/tasks/{id}/spider/";
+        async Task<object> Change(string text) => new { extractionRevision = 1, items = new[] {
+            await Edit(client, id, (await Segments(client, id))[1], text) } };
+        var big = await Change(new string('文', 1_410_000));
+        await Error(await client.PostAsJsonAsync(path + "segments", big), 413, "spider_batch_too_large");
+        Assert.Empty(server.Sent);
+        var space = await Change("\n译文\n");
+        await Error(await client.PostAsJsonAsync(path + "segments", space), 422, "spider_outer_whitespace");
+        var small = await Change("小批次");
+        server.RejectSize = true;
+        await Error(await client.PostAsJsonAsync(path + "segments", small), 413, "spider_batch_too_large");
+        server.RejectSize = false;
+        var receipt = await Post(client, path + "segments", small);
+        Assert.Equal("saved", receipt.GetProperty("results")[0].GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task MixedMarkdownDoesNotExposeFencedCodeToTranslation()
+    {
+        using var factory = new ApiFactory();
+        const string code = "```cs\nint shield = 42;\n```";
+        var server = new SpiderServer { Chapters = [new("a", "山", [new(0, "雪\n" + code + "\n月")])] };
+        using var client = Client(factory, server);
+        var id = await ImportBook(client);
+        var row = Assert.Single(await Segments(client, id));
+        var text = row.GetProperty("sourceText").GetString()!;
+        Assert.DoesNotContain("shield", text);
+        var update = await Edit(client, id, row, text.Replace("雪", "白雪").Replace("月", "明月"));
+        await Post(client, $"/api/tasks/{id}/spider/segments", new { extractionRevision = 1, items = new[] { update } });
+        Assert.Equal("白雪\n" + code + "\n明月", server.Chapters[0].Paragraphs[0].TranslatedText);
     }
 
     [Fact]

@@ -162,21 +162,32 @@ internal static partial class MarkdownExtraction
     {
         var document = Markdown.Parse(raw, Pipeline);
         if (document.All(IsProtected)) return ExtractedUnit.Protected(raw, "markdownStructure");
-        var table = document.Any(block => block is Table);
         var items = new List<MarkupItem>();
         var allocator = new PlaceholderIdAllocator(raw);
         var builder = new StringBuilder();
-        foreach (var line in Regex.Split(raw, @"(\r\n|\r|\n)"))
+        void Protect(string content)
         {
-            if (line.Length == 0) continue;
-            if (line[0] is '\r' or '\n' || table && TableSeparatorRegex().IsMatch(line))
-            {
-                var id = allocator.Next();
-                items.Add(MarkupItem.Standalone(id, line, "Markdown 行结构"));
-                builder.Append($"<x{id}/>");
-            }
-            else AppendMarkup(line, table, items, allocator, builder);
+            var id = allocator.Next();
+            items.Add(MarkupItem.Standalone(id, content, "Markdown 行结构"));
+            builder.Append($"<x{id}/>");
         }
+        var position = 0;
+        foreach (var block in document)
+        {
+            var start = block.Span.Start;
+            var end = Math.Min(raw.Length, block.Span.End + 1);
+            if (position < start) Protect(raw[position..start]);
+            var content = raw[start..end];
+            if (IsProtected(block)) Protect(content);
+            else foreach (var line in Regex.Split(content, @"(\r\n|\r|\n)"))
+            {
+                if (line.Length == 0) continue;
+                if (line[0] is '\r' or '\n' || block is Table && TableSeparatorRegex().IsMatch(line)) Protect(line);
+                else AppendMarkup(line, block is Table, items, allocator, builder);
+            }
+            position = end;
+        }
+        if (position < raw.Length) Protect(raw[position..]);
         var text = builder.ToString();
         var markup = MarkupExtraction.Serialize(items);
         return MarkupExtraction.HasTranslatableText(text, markup)

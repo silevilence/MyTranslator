@@ -72,5 +72,15 @@ public sealed partial class SpiderTests
         await Error(await client.PostAsJsonAsync(task + "/spider/review-resolution", decision), 409, "spider_conflict");
         Assert.Contains(await Read(), r => r.GetProperty("resolutionNote").GetString() == "另保留");
         Assert.Equal(original.GetRawText(), (await Segments(client, id))[0].GetRawText());
+        var edited = await Edit(client, id, original, "<x1>隆冬</x1>");
+        await Post(client, task + "/spider/segments", new { extractionRevision = 1, items = new[] { edited } });
+        var stale = (await Read()).Single(r => r.GetProperty("localId").ValueKind != JsonValueKind.Null);
+        Assert.True(stale.GetProperty("stale").GetBoolean());
+        await Post(client, task + "/spider/review-resolution", new
+        {
+            extractionRevision = 1, remoteId = stale.GetProperty("remoteId").GetString(),
+            previous = "open", resolution = "accepted", note = "按建议修改并回写"
+        });
+        Assert.Equal("accepted", server.Reviews.Last().Resolution);
     }
 }

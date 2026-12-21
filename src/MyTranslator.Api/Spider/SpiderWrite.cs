@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using MyTranslator.Api.Data;
 using MyTranslator.Api.FileTasks;
@@ -65,7 +66,8 @@ internal sealed partial class SpiderService
     }
 
     private static bool Changed(BookRow row) =>
-        row.Segment.TargetText is not null && row.Segment.TargetText != row.Paragraph.LastTarget;
+        row.Segment.TargetText is not null &&
+        (row.Segment.TargetText != row.Paragraph.LastTarget || row.Paragraph.Issue is "conflict" or "source_changed" or "missing");
 
     private static string Render(TranslationSegment segment)
     {
@@ -74,7 +76,7 @@ internal sealed partial class SpiderService
             throw new SpiderException("placeholder_integrity_violation");
         try
         {
-            return FileTaskService.RestoreMarkup(segment.TargetText!, segment.SourceText, segment.MarkupTableJson).Trim();
+            return FileTaskService.RestoreMarkup(segment.TargetText!, segment.SourceText, segment.MarkupTableJson);
         }
         catch (InvalidFileTaskRequestException) { throw new SpiderException("placeholder_integrity_violation"); }
     }
@@ -100,6 +102,11 @@ internal sealed partial class SpiderService
         }).ToArray();
         var batch = new RemoteBatch(Guid.NewGuid(), selected.Select(row => new SegmentUpdate(row.Chapter.ChapterId,
             row.Paragraph.Remote.ParagraphIndex, row.Paragraph.Remote.Version, Render(row.Segment))).ToArray());
+        if (batch.Items.Any(i => i.TranslatedText.Trim() != i.TranslatedText))
+            throw new SpiderException("spider_outer_whitespace");
+        // 与 JsonContent.Create 使用相同的序列化设置，按发送字节数核对 Spider 的 JSON 限制。
+        if (JsonSerializer.SerializeToUtf8Bytes(batch, JsonSerializerOptions.Web).Length > 8 * 1024 * 1024)
+            throw new SpiderException("spider_batch_too_large", 413);
         // 请求一旦离开本机就可能已落库。先持久化原文版本、请求编号和实际发送内容。
         state.Pending = new(task.ExtractionRevision, batch, selected.Select(r => r.Segment.Id).ToArray(),
             selected.Select(r => r.Segment.TargetText!).ToArray());
@@ -112,7 +119,16 @@ internal sealed partial class SpiderService
         BookRow[] selected, OutgoingBatch pending, CancellationToken ct)
     {
         var batch = pending.Payload;
-        var receipt = await client.RequestAsync<SegmentReceipt>(binding, "/segments", ct, batch);
+        SegmentReceipt receipt;
+        try { receipt = await client.RequestAsync<SegmentReceipt>(binding, "/segments", ct, batch); }
+        catch (SpiderException ex) when (ex.StatusCode == 413)
+        {
+            // 网关也可能设置更低的限制。已明确拒收的请求可以立即缩小范围重选。
+            state.Pending = null;
+            state.Store(binding);
+            await db.SaveChangesAsync(ct);
+            throw;
+        }
         if (receipt.Results?.Length != batch.Items.Length) throw new SpiderException("spider_invalid_response", 502);
         var remote = await MaterialsAsync(binding, ct);
         var byPosition = remote.Chapters.SelectMany(ch => ch.Paragraphs.Select(p => (ch.ChapterId, Paragraph: p)))

@@ -146,7 +146,7 @@ internal sealed partial class SpiderService
             (await ReviewViewsAsync(binding, task, state, ct)).SingleOrDefault(r => r.RemoteId == request.RemoteId)
                 ?? throw new SpiderException("spider_not_found", 404);
         var review = await ReadAsync();
-        if (review.Stale || review.Resolution != request.Previous || review.ResolutionNote != request.PreviousNote)
+        if (review.Resolution == "superseded" || review.Resolution != request.Previous || review.ResolutionNote != request.PreviousNote)
             throw new SpiderException("spider_conflict", 409);
         var receipt = await client.RequestAsync<ReviewReceipt>(binding, "/reviews/" + Uri.EscapeDataString(request.RemoteId),
             ct, new { request.Resolution, resolutionNote = request.Note }, HttpMethod.Put);

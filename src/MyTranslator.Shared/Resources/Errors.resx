@@ -308,4 +308,6 @@
   <data name="spider_invalid_response" xml:space="preserve"><value>Spider 返回的内容无法读取，请核对外部端口和服务版本。</value></data>
   <data name="spider_already_imported" xml:space="preserve"><value>这个精翻任务已导入，请重新预览并打开已有任务。</value></data>
   <data name="spider_receipt_pending" xml:space="preserve"><value>上次回写结果还未核对，请先在正文回写中恢复回执。</value></data>
+  <data name="spider_batch_too_large" xml:space="preserve"><value>本批内容超过 Spider 的接收上限，请减少所选条目后重试。</value></data>
+  <data name="spider_outer_whitespace" xml:space="preserve"><value>Spider 会去掉译文首尾的空白和换行。请在工作台核对并去掉这些空白后再提交。</value></data>
 </root>

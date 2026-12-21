@@ -56,6 +56,8 @@
 - `POST /reviews` 传 `{extractionRevision,localId}`，仅提交未过期、本地与远端原译文一致的分段意见。把问题和建议合为 suggestion。登记待核对的提交，回执不明先从远端核对章节、段落、严重度和内容，不自动重发。返回关联后的意见。
 - `POST /review-resolution` 传 `{extractionRevision,remoteId,previous,previousNote,resolution,note}`。previous 与 previousNote 为上次看到的处理结果与说明，变化返回 409 `spider_conflict`。resolution 支持 open、accepted、partially_accepted、rejected、resolved、ignored。实际结果以回读为准。Spider 没有提供审核意见的原子版本条件，核对与写入间仍可能发生并发修改。不得修改任何分段译文或确认状态。
 
+旧译发生修改会使本地意见快照过期，已提交的远端意见仍可根据实际修改结果处理。状态为 superseded 的远端意见只能查看。原文多次修订不得自动解除仍未裁决的译文冲突。
+
 ### 章节变动
 
 - `GET /source` 返回只读预览 `{extractionRevision,version,chapters,reordered}`。只列有变化的章节，字段为 chapterId、title、oldOrder、newOrder、changed、paragraphCount。顺序从 1 开始，旧顺序为空表示新增，新顺序为空表示移除。changed 表示既有章节的原文、标题、段落位置或跳过状态改变。reordered 表示共有章节相对次序改变。比较依据为章节 ID，重名不合并。
@@ -64,6 +66,11 @@
 - 预览还含 `paragraphs`，只展开原文有变及移除的旧章。每行含 chapterId、chapter、oldIndex、newIndex、sourceText、translatedText、confirmed。段落序号从 0 开始。两侧均有序号表示保留，仅有旧序号表示不再沿用，仅有新序号表示采用 Spider 的新段。不会把无法对应的两行假定为同一段。
 - `POST /source` 以 mode 为 `revise`、chapterIds 为空数组时，同步全部原文变化（含增删章和调序）。旧章内原文及跳过状态相同且能唯一对应的段落保留本地译文和确认状态，更新远端版本。两侧译文同时有变时保留本地内容并标记冲突。对新增、改写和歧义段按新材料导入，旧译和旧审核意见留作核对，旧检查结果不再适用。若应用后没有可译分段则返回 422 `spider_invalid_data`，原任务保持不变。
 - `GET /archive` 只查本地旧译，无需 Spider 在线。每项含 extractionRevision、chapterId、chapter、paragraphIndex、sourceText、translatedText、confirmed。受影响章节原有本地审核意见在 `GET /reviews` 标记为 stale，不可再提交。工作台分段历史 action 新增 `source_revision`，表示审核后原文章节有变化。仅按修订后的新序号继续回写，旧版本不得使用。以上操作均不改变 Spider 书库原文。
+
+### 正文提交限制
+
+- 正文 JSON 按 Spider 的 8 MiB 请求上限预检，超限或收到外部 413 返回 413 `spider_batch_too_large`，允许改选较小批次，不产生待恢复回执。回执未知与明确拒收分开处理。
+- Spider 保存时会剔除译文首尾空白。预览保留完整内容，含首尾空白的分段提交返回 422 `spider_outer_whitespace`，请在本地核对后再提交。段内换行、表格、混排代码块须原样还原。未决冲突始终留在对照列表，直到人工处理。
 
 ### 并发与错误
 
