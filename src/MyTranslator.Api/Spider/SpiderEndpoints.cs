@@ -12,6 +12,10 @@ internal static class SpiderEndpoints
             service.ImportAsync(request, ct)).WithTags("Spider");
 
         var tasks = app.MapGroup("/api/tasks/{taskId:guid}/spider").WithTags("Spider");
+        tasks.MapGet("/source", (Guid taskId, SpiderService service, CancellationToken ct) =>
+            service.SourceAsync(taskId, ct));
+        tasks.MapPost("/source", (Guid taskId, SpiderSourceUpdate request, SpiderService service, CancellationToken ct) =>
+            service.ApplySourceAsync(taskId, request, ct));
         tasks.MapGet("/reviews", (Guid taskId, SpiderService service, CancellationToken ct) =>
             service.ReviewsAsync(taskId, ct));
         tasks.MapPost("/reviews", (Guid taskId, PublishReview request, SpiderService service, CancellationToken ct) =>

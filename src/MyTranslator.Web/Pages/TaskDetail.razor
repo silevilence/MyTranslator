@@ -73,6 +73,7 @@ else if (_summary is not null)
             {
                 <SpiderWorkspace @key="(TaskId, _summary.ExtractionRevision)" Summary="_summary"
                                  Current="@(() => _segmentList?.CurrentText)"
+                                 OnApplying="SetApplying" OnApplied="OnReextractionApplied"
                                  OnUpdated="OnRunTaskStateChangedAsync"
                                  Disabled="_editorDirty || _referenceBlocked || _translationRunActive || _reviewRunActive || _applying" />
             }
@@ -351,7 +352,7 @@ else if (_summary is not null)
             _loadError = ErrorProvider.ForError(409, "extraction_revision_changed");
             return;
         }
-        // 重新提取后：分段 ID 全部更换、extractionRevision 递增，旧列表与游标失效，从第一页重新加载
+        // 新修订可能改变分段顺序或 ID，旧列表与游标失效，从第一页重新加载
         _summary = summary;
         _tool = null;
         _loadGeneration++;

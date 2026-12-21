@@ -1,0 +1,98 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderSource> L
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="2">
+    <MudText Typo="Typo.body2">@L["Description"]</MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudButton Disabled="Busy" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+        @if (_preview is not null && (_preview.Reordered || _preview.Chapters.Any(c => c.OldOrder is null)))
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || Disabled || _selected.Count == 0 && !_preview.Reordered)"
+                       OnClick="AppendAsync">@L[_selected.Count == 0 && _preview.Reordered ? "Reorder" : "Append"]</MudButton>
+        }
+    </MudStack>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        @if (_preview is null && Busy)
+        {
+            <MudSkeleton Height="160px" />
+        }
+        else if (_preview?.Chapters.Length == 0)
+        {
+            <EmptyState Title="@L["Empty"]" />
+        }
+        else if (_preview is { } preview)
+        {
+            <MudTable T="SpiderChapterChange" Dense="true" Items="preview.Chapters" Virtualize="true" FixedHeader="true" Height="260px">
+                <HeaderContent>
+                    <MudTh>@L["Position"]</MudTh><MudTh>@L["Title"]</MudTh><MudTh>@L["Count"]</MudTh><MudTh>@L["Type"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@(context.OldOrder?.ToString() ?? L["None"].Value) → @(context.NewOrder?.ToString() ?? L["None"].Value)</MudTd>
+                    <MudTd>
+                        @if (context.OldOrder is null)
+                        {
+                            <MudCheckBox T="bool" Dense="true" Disabled="@(Busy || Disabled)" Label="@context.Title"
+                                         aria-label="@L["Choose", context.NewOrder!, context.Title]" Value="_selected.Contains(context.ChapterId)"
+                                         ValueChanged="value => Toggle(context.ChapterId, value)" />
+                        }
+                        else
+                        {
+                            @context.Title
+                        }
+                    </MudTd>
+                    <MudTd>@context.ParagraphCount</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small" Icon="@Icons.Material.Filled.Info">
+                            @L[context.OldOrder is null ? "Added" : context.NewOrder is null ? "Removed" : context.Changed ? "Changed" : "Moved"]
+                        </MudChip>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </div>
+</MudStack>
+
+@code {
+    /// <summary>应用章节变动时暂停工作台编辑。</summary>
+    [Parameter] public EventCallback<(Guid Task, bool Active)> OnApplying { get; set; }
+
+    /// <summary>应用成功时切换工作台修订。</summary>
+    [Parameter] public EventCallback<TaskSummary> OnApplied { get; set; }
+
+    private SpiderSourcePreview? _preview;
+    private readonly HashSet<string> _selected = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        _selected.Clear();
+        _preview = null;
+        _preview = await SendAsync<SpiderSourcePreview>("source");
+    });
+
+    private void Toggle(string id, bool value)
+    {
+        if (value) _selected.Add(id);
+        else _selected.Remove(id);
+    }
+
+    private Task AppendAsync() => RunAsync(async () =>
+    {
+        if (_preview is not { } preview || Disabled || !await ConfirmAsync(L["AppendTitle"], L["AppendMessage", _selected.Count])) return;
+        await OnApplying.InvokeAsync((TaskId, true));
+        try
+        {
+            var updated = await SendAsync<TaskSummary>("source",
+                new SpiderSourceUpdate(preview.ExtractionRevision, preview.Version, "append", _selected.ToArray()));
+            Snackbar.Add(L["Done"], Severity.Success);
+            await OnApplied.InvokeAsync(updated);
+        }
+        finally { await OnApplying.InvokeAsync((TaskId, false)); }
+    });
+}

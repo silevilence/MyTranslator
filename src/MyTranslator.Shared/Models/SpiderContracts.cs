@@ -35,3 +35,8 @@ public sealed record SpiderReview(Guid? LocalId, string? RemoteId, string Chapte
 public sealed record PublishReview(int ExtractionRevision, Guid LocalId);
 public sealed record ResolveReview(int ExtractionRevision, string RemoteId, string Previous, string? PreviousNote,
     string Resolution, string? Note);
+
+public sealed record SpiderChapterChange(string ChapterId, string Title, int? OldOrder, int? NewOrder,
+    bool Changed, int ParagraphCount);
+public sealed record SpiderSourcePreview(int ExtractionRevision, string Version, SpiderChapterChange[] Chapters, bool Reordered);
+public sealed record SpiderSourceUpdate(int ExtractionRevision, string Version, string Mode, string[] ChapterIds);

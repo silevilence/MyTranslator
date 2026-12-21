@@ -20,6 +20,9 @@
     <MudTabPanel Text="@L["Reviews"]" Icon="@Icons.Material.Filled.FactCheck">
         <SpiderReviews TaskId="Summary.TaskId" Revision="Summary.ExtractionRevision" Disabled="Disabled" />
     </MudTabPanel>
+    <MudTabPanel Text="@L["Source"]" Icon="@Icons.Material.Filled.LibraryBooks">
+        <SpiderSource TaskId="Summary.TaskId" Disabled="Disabled" OnApplying="OnApplying" OnApplied="OnApplied" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -35,4 +38,10 @@
 
     /// <summary>本地译文变化后刷新工作台。</summary>
     [Parameter] public EventCallback OnUpdated { get; set; }
+
+    /// <summary>应用章节变动时暂停工作台编辑。</summary>
+    [Parameter] public EventCallback<(Guid Task, bool Active)> OnApplying { get; set; }
+
+    /// <summary>应用成功时切换至新修订。</summary>
+    [Parameter] public EventCallback<TaskSummary> OnApplied { get; set; }
 }

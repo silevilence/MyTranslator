@@ -83,6 +83,8 @@ internal static class SpiderLayout
 {
     public static void Build(TranslationTask task, BookState state)
     {
+        var existing = task.Segments.ToDictionary(s => s.Id);
+        task.Segments.Clear();
         var template = new StringBuilder();
         var source = new StringBuilder();
         var order = 0;
@@ -102,9 +104,22 @@ internal static class SpiderLayout
             foreach (var paragraph in chapter.Paragraphs)
             {
                 var remote = paragraph.Remote;
+                source.Append(remote.SourceText).Append("\n\n");
+                if (paragraph.SegmentId is { } id)
+                {
+                    // 调序只改变分段的位置，保留版本、历史、审核意见与确认状态。
+                    var original = existing[id];
+                    original.Order = ++order;
+                    original.SourceUnitOrder = ++unit;
+                    original.ChapterJson = chapterJson;
+                    template.Append(original.TemplateToken);
+                    task.Segments.Add(original);
+                    FileTaskService.AppendUnits(task, [ExtractedUnit.Protected("\n\n")],
+                        template, ref order, ref unit, chapterJson, "utf-8");
+                    continue;
+                }
                 var part = remote.Status == "skipped" ? ExtractedUnit.Protected(remote.SourceText, "skipped")
                     : MarkdownExtraction.ExtractParagraph(remote.SourceText);
-                source.Append(remote.SourceText).Append("\n\n");
                 FileTaskService.AppendUnits(task, [part, ExtractedUnit.Protected("\n\n")],
                     template, ref order, ref unit, chapterJson, "utf-8");
                 if (!part.IsSegment) continue;

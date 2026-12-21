@@ -56,6 +56,11 @@
 - `POST /reviews` 传 `{extractionRevision,localId}`，仅提交未过期、本地与远端原译文一致的分段意见。把问题和建议合为 suggestion。登记待核对的提交，回执不明先从远端核对章节、段落、严重度和内容，不自动重发。返回关联后的意见。
 - `POST /review-resolution` 传 `{extractionRevision,remoteId,previous,previousNote,resolution,note}`。previous 与 previousNote 为上次看到的处理结果与说明，变化返回 409 `spider_conflict`。resolution 支持 open、accepted、partially_accepted、rejected、resolved、ignored。实际结果以回读为准。Spider 没有提供审核意见的原子版本条件，核对与写入间仍可能发生并发修改。不得修改任何分段译文或确认状态。
 
+### 章节变动
+
+- `GET /source` 返回只读预览 `{extractionRevision,version,chapters,reordered}`。只列有变化的章节，字段为 chapterId、title、oldOrder、newOrder、changed、paragraphCount。顺序从 1 开始，旧顺序为空表示新增，新顺序为空表示移除。changed 表示既有章节的原文、标题、段落位置或跳过状态改变。reordered 表示共有章节相对次序改变。比较依据为章节 ID，重名不合并。
+- `POST /source` 传 `{extractionRevision,version,mode:"append",chapterIds}`，仅追加选定的新章，按 Spider 顺序排列共同章节，已从远端移除的章节暂留在末尾。允许仅调整共有章节次序。已存在章节的原文、译文和确认状态不变。服务端重新获取材料核对预览版本，期间本地分段版本、远端材料有变化返回 409 `spider_conflict`。等待回执时返回 409 `spider_receipt_pending`。成功后返回新任务摘要，提取修订递增，旧游标和批次失效。此操作只更新本地任务。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。
