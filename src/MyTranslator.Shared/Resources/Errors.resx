@@ -298,4 +298,12 @@
   <data name="invalid_decision" xml:space="preserve"><value>请选择有效的处理方式。</value></data>
   <data name="invalid_exchange" xml:space="preserve"><value>请检查资料格式、语言和所选术语表。</value></data>
   <data name="position_changed" xml:space="preserve"><value>另一台设备已更新工作位置，请重新读取。</value></data>
+  <data name="spider_invalid_url" xml:space="preserve"><value>请填写 Spider 外部端口的根地址，并检查后端是否允许该服务地址。</value></data>
+  <data name="spider_token_invalid" xml:space="preserve"><value>Spider 任务令牌无效或已过期，请在 Spider 生成新令牌并更换。</value></data>
+  <data name="spider_forbidden" xml:space="preserve"><value>该令牌无权访问这个精翻任务，请核对任务和令牌。</value></data>
+  <data name="spider_not_found" xml:space="preserve"><value>未找到精翻任务或对应的记录，请检查 Spider 任务是否仍存在。</value></data>
+  <data name="spider_conflict" xml:space="preserve"><value>Spider 中的内容已经变化，请重新读取并核对。</value></data>
+  <data name="spider_invalid_data" xml:space="preserve"><value>请核对精翻材料和提交内容。</value></data>
+  <data name="spider_unavailable" xml:space="preserve"><value>无法连接 Spider，请检查外部端口、网络和服务状态。</value></data>
+  <data name="spider_invalid_response" xml:space="preserve"><value>Spider 返回的内容无法读取，请核对外部端口和服务版本。</value></data>
 </root>

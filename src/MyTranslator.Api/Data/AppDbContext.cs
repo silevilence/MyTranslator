@@ -6,6 +6,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
     public DbSet<TranslationTask> TranslationTasks => Set<TranslationTask>();
+    public DbSet<SpiderBinding> SpiderBindings => Set<SpiderBinding>();
     public DbSet<TranslationSegment> TranslationSegments => Set<TranslationSegment>();
     public DbSet<ProtectedBlock> ProtectedBlocks => Set<ProtectedBlock>();
     public DbSet<TranslationRun> TranslationRuns => Set<TranslationRun>();
@@ -46,6 +47,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         task.Property(entity => entity.OriginalEncoding).HasMaxLength(50);
         task.Property(entity => entity.SourceBytes).IsRequired();
         task.Property(entity => entity.ReconstructionTemplate).IsRequired();
+
+        var spider = modelBuilder.Entity<SpiderBinding>();
+        spider.HasKey(b => b.TaskId);
+        spider.HasOne<TranslationTask>().WithOne().HasForeignKey<SpiderBinding>(b => b.TaskId).OnDelete(DeleteBehavior.Cascade);
+        spider.HasIndex(b => new { b.ServiceUrl, b.RemoteId }).IsUnique();
 
         var segment = modelBuilder.Entity<TranslationSegment>();
         segment.ToTable("TranslationSegments");

@@ -1,0 +1,14 @@
+namespace MyTranslator.Api.Spider;
+
+internal static class SpiderEndpoints
+{
+    public static void MapSpiderEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/spider/preview", (ConnectionRequest request, SpiderService service, CancellationToken ct) =>
+            service.PreviewAsync(request, ct)).WithTags("Spider");
+
+        var tasks = app.MapGroup("/api/tasks/{taskId:guid}/spider").WithTags("Spider");
+        tasks.MapPost("/credentials", (Guid taskId, CredentialRequest request, SpiderService service, CancellationToken ct) =>
+            service.RenewAsync(taskId, request, ct));
+    }
+}

@@ -16,6 +16,7 @@ using MyTranslator.Api.AiConfiguration;
 using MyTranslator.Api.Terms;
 using MyTranslator.Api.Review;
 using MyTranslator.Api.TranslationMemory;
+using MyTranslator.Api.Spider;
 
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
@@ -34,6 +35,12 @@ var connectionString = ResolveSqliteConnectionString(
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<FileTaskService>();
+builder.Services.AddDataProtection();
+builder.Services.AddHttpClient("Spider", http => http.Timeout = TimeSpan.FromSeconds(45))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    .RemoveAllLoggers();
+builder.Services.AddScoped<SpiderClient>();
+builder.Services.AddScoped<SpiderService>();
 builder.Services.AddScoped<TaskListService>();
 builder.Services.AddSingleton<QuantityCheck>();
 builder.Services.AddScoped<WorkbenchService>();
@@ -169,6 +176,7 @@ app.MapAiConfigurationEndpoints();
 app.MapTaskListEndpoints();
 app.MapWorkbenchEndpoints();
 app.MapFileTaskEndpoints();
+app.MapSpiderEndpoints();
 app.MapTranslationEndpoints();
 app.MapReviewEndpoints();
 app.MapTermEndpoints();

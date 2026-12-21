@@ -30,6 +30,7 @@
 
   <!-- 组件 resx：LogicalName 与组件类型全名一致（组件规范 §5） -->
   <ItemGroup>
+    <EmbeddedResource Update="Resources\SpiderConnection.resx"><LogicalName>MyTranslator.Shared.Components.SpiderConnection.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\FileImportPanel.resx"><LogicalName>MyTranslator.Shared.Components.FileImportPanel.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\ProviderEditDialog.resx"><LogicalName>MyTranslator.Shared.Components.ProviderEditDialog.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\ModelEditDialog.resx"><LogicalName>MyTranslator.Shared.Components.ModelEditDialog.resources</LogicalName></EmbeddedResource>

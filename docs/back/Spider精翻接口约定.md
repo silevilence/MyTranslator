@@ -1,0 +1,17 @@
+# Spider 精翻接口约定
+
+本增量扩展任务导入与工作台。外部任务来源为 Spider 精翻「外部执行」任务。书库采集、创建外部任务、生成令牌、整书导出在 Spider 完成。MyTranslator 后端直接访问 MCP 工具使用的外部 HTTP 接口，路径前缀为 `/api/refined-translations/tasks`，不用管理网页 API。所有 MyTranslator 入口仍要求本地 Bearer Token。
+
+## 配置与连接
+
+1. 已有 Spider 后端启动前设置 `REFINED_EXTERNAL_PORT=3001`，同机部署沿用默认回环地址。新建外部执行任务并生成该任务的令牌。在「导入 → Spider 精翻」填写 `http://127.0.0.1:3001` 和令牌。
+2. Docker 中两个服务加入同一私有网络。Spider 容器设置 `REFINED_EXTERNAL_HOST=0.0.0.0`、`REFINED_EXTERNAL_PORT=3001`，只在私网提供此端口。若服务名为 spider，给 MyTranslator 的 api 容器设置 `Spider__AllowedOrigins__0=http://spider:3001`，在导入页填同一地址。回环地址指向 api 容器自身。跨主机请为外部端口提供 HTTPS 反向代理，管理端口保持私有。
+3. 默认允许本机回环源，其他来源须在后端 `Spider:AllowedOrigins` 中逐项指定协议、主机和端口。地址只接受 HTTP(S) 根地址，禁止重定向。外部请求仅发送对应的任务令牌。令牌只在导入和更换时通过请求体提交，服务端用 ASP.NET Core Data Protection 保护后存库，不进入响应、日志、模型请求或浏览器持久存储。容器重建需要保留密钥目录或重新输入任务令牌。
+4. `POST /api/spider/preview` 传 `{serviceUrl,token}`，按令牌列出唯一的 external 任务。返回 `{serviceUrl,remoteId,name,sourceLanguage,targetLanguage,total,completed,failed,localTaskId}`。未导入时 localTaskId 为空。只读预览不保存令牌。
+5. `POST /api/tasks/{id}/spider/credentials` 传 `{token}`。用原绑定的服务重新预览，比对原任务 ID，一致才替换受保护的令牌并返回预览。不能通过此操作更换来源或远端任务。令牌失效不影响本地编辑。一个服务的一个任务只导入一次。
+
+## 同步边界
+
+- 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。
+- 同步改写、换令牌与应用修订均走 TaskOperationLock，活动翻译或审核返回 409 `task_busy`。本地修改原子保存，网络期间不持有 SQLite 写事务。过期修订返回 409 `extraction_revision_changed`，过期分段版本返回 409 `segment_version_conflict`。
+- 错误响应沿用 ProblemDetails 与稳定 code。400 `spider_invalid_url` 地址不合法或未允许，422 `spider_token_invalid` 缺少或失效的任务令牌，403 `spider_forbidden` 令牌不属于指定任务，404 `spider_not_found` 绑定或远端记录不存在，409 `spider_conflict` 外部版本或内容冲突，422 `spider_invalid_data` 材料或参数无效，502 `spider_unavailable` 无法访问外部服务，502 `spider_invalid_response` 外部响应不符合约定。不透传远端响应正文或异常，远端 401 不触发 MyTranslator 登录跳转。

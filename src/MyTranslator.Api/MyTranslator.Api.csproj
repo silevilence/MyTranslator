@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../MyTranslator.Shared/Models/SpiderContracts.cs" Link="Contracts/SpiderContracts.cs" />
     <Compile Include="../MyTranslator.Shared/Models/TranslationMessageFormats.cs" Link="Contracts/TranslationMessageFormats.cs" />
   </ItemGroup>
 

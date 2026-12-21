@@ -1,0 +1,97 @@
+@implements IDisposable
+@inject WorkbenchClient Client
+@inject ApiErrorMessageProvider Errors
+@inject IStringLocalizer<SpiderConnection> L
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="3">
+    <MudText Typo="Typo.h2">@L[TaskId.HasValue ? "Replace" : "Connect"]</MudText>
+    <MudText Typo="Typo.body2">@L[TaskId.HasValue ? "ReplaceHelp" : "Help"]</MudText>
+    @if (!TaskId.HasValue)
+    {
+        <MudTextField T="string" Label="@L["Address"]" InputType="InputType.Url" Variant="Variant.Outlined"
+                      Immediate="true" @bind-Value="_address" @bind-Value:after="Reset" Disabled="_busy" />
+    }
+    <MudTextField T="string" Label="@L["Token"]" InputType="InputType.Password" Variant="Variant.Outlined"
+                  autocomplete="off" Immediate="true" @bind-Value="_token" @bind-Value:after="Reset" Disabled="_busy" />
+    <div aria-live="polite">
+        @if (_error is not null)
+        {
+            <ErrorBanner Message="@_error" OnRetry="ConnectAsync" />
+        }
+        @if (_preview is { } preview)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">
+                <MudText Typo="Typo.h2">@preview.Name</MudText>
+                <MudText Typo="Typo.body2">@L["Progress", preview.SourceLanguage, preview.TargetLanguage, preview.Completed, preview.Total, preview.Failed]</MudText>
+                <code class="mt-mono">@preview.RemoteId</code>
+            </MudAlert>
+        }
+    </div>
+    <MudStack Row="true" AlignItems="AlignItems.Center">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Link"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_token) || (!TaskId.HasValue && string.IsNullOrWhiteSpace(_address)))"
+                   OnClick="ConnectAsync">
+            @if (_busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            @L[_busy ? "Waiting" : TaskId.HasValue ? "Replace" : "Preview"]
+        </MudButton>
+        @if (!TaskId.HasValue && _preview?.LocalTaskId is { } existing)
+        {
+            <MudButton Href="@($"/tasks/{existing}")" Color="Color.Primary">@L["Open"]</MudButton>
+        }
+    </MudStack>
+</MudStack>
+
+@code {
+    /// <summary>指定本地任务时只允许更换该任务的令牌。</summary>
+    [Parameter] public Guid? TaskId { get; set; }
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private string _address = "http://127.0.0.1:3001";
+    private string _token = "";
+    private SpiderPreview? _preview;
+    private string? _error;
+    private bool _busy;
+
+    private void Reset()
+    {
+        _preview = null;
+        _error = null;
+    }
+
+    private async Task ConnectAsync()
+    {
+        if (_busy) return;
+        Reset();
+        _busy = true;
+        var ct = _lifetime.Token;
+        try
+        {
+            var preview = TaskId.HasValue
+                ? await Client.RequestAsync<SpiderPreview>($"tasks/{TaskId}/spider/credentials", new { token = _token }, ct)
+                : await Client.RequestAsync<SpiderPreview>("spider/preview", new { serviceUrl = _address, token = _token }, ct);
+            if (ct.IsCancellationRequested) return;
+            _preview = preview;
+            if (TaskId.HasValue)
+            {
+                _token = "";
+                Snackbar.Add(L["Replaced"], Severity.Success);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException)
+        {
+            _error = Errors.ForException(ex);
+        }
+        finally { _busy = false; }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

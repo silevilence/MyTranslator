@@ -16,7 +16,7 @@
     <value>文件导入</value>
   </data>
   <data name="Subtitle" xml:space="preserve">
-    <value>上传文件或输入 URL 创建翻译任务；导入完成后可预览分段、重新提取与导出</value>
+    <value>上传文件、输入网址或连接 Spider 精翻任务</value>
   </data>
   <data name="TabFile" xml:space="preserve">
     <value>上传文件</value>
@@ -81,4 +81,5 @@
   <data name="ImportCreated" xml:space="preserve">
     <value>导入成功，任务已创建</value>
   </data>
+  <data name="TabSpider" xml:space="preserve"><value>Spider 精翻</value></data>
 </root>

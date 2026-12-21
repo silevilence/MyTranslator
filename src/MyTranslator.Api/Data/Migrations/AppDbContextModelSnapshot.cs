@@ -17,6 +17,18 @@ namespace MyTranslator.Api.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
 
+            modelBuilder.Entity("MyTranslator.Api.Data.SpiderBinding", b =>
+                {
+                    b.Property<Guid>("TaskId").HasColumnType("TEXT");
+                    b.Property<string>("ServiceUrl").IsRequired().HasColumnType("TEXT");
+                    b.Property<string>("RemoteId").IsRequired().HasColumnType("TEXT");
+                    b.Property<string>("ProtectedToken").IsRequired().HasColumnType("TEXT");
+                    b.Property<string>("StateJson").IsRequired().HasColumnType("TEXT");
+                    b.HasKey("TaskId");
+                    b.HasIndex("ServiceUrl", "RemoteId").IsUnique();
+                    b.ToTable("SpiderBindings", (string)null);
+                });
+
             modelBuilder.Entity("MyTranslator.Api.Data.Glossary", b =>
                 {
                     b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
@@ -947,6 +959,12 @@ namespace MyTranslator.Api.Data.Migrations
                     b.Navigation("Segments");
 
                     b.Navigation("TranslationRuns");
+                });
+            modelBuilder.Entity("MyTranslator.Api.Data.SpiderBinding", b =>
+                {
+                    b.HasOne("MyTranslator.Api.Data.TranslationTask", null)
+                        .WithOne().HasForeignKey("MyTranslator.Api.Data.SpiderBinding", "TaskId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 #pragma warning restore 612, 618
         }

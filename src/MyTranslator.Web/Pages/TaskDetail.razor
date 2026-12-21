@@ -68,6 +68,10 @@ else if (_summary is not null)
                 </MudText>
                 @if (_tool == "File")
                 {
+                    @if (_summary.Source?.Kind == "spider")
+                    {
+                        <SpiderConnection @key="TaskId" TaskId="TaskId" />
+                    }
                     <RemotePositionPanel @key="(TaskId, _summary.ExtractionRevision)" TaskId="TaskId" Revision="_summary.ExtractionRevision"
                         Order="@(_segmentList?.CurrentOrder ?? 0)" Language="EffectiveLanguage" OnRestore="RestoreAsync"
                         Disabled="_editorDirty || _translationRunActive || _reviewRunActive || _referenceBlocked" />
