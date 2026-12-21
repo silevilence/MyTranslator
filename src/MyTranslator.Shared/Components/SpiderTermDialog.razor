@@ -1,0 +1,70 @@
+@inherits SpiderEditBase
+@inject IStringLocalizer<SpiderTermDialog> L
+@inject ISnackbar Snackbar
+
+<MudDialog OnKeyDown="KeyAsync">
+    <DialogContent>
+        <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
+        <MudText Typo="Typo.body2">@L["Help"]</MudText>
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="SaveAsync" />
+        }
+        <MudTable T="SpiderTerm" Items="Terms" Dense="true" Virtualize="true" FixedHeader="true" Height="320px">
+            <HeaderContent>
+                <MudTh>@L["Source"]</MudTh>
+                <MudTh>@L["Target"]</MudTh>
+                <MudTh>@L["Status"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.SourceTerm</MudTd>
+                <MudTd>
+                    <MudTextField T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
+                                  Disabled="@(Busy || _results.ContainsKey(context.Id))" Value="@_drafts.GetValueOrDefault(context.Id)"
+                                  ValueChanged="value => _drafts[context.Id] = value ?? string.Empty" />
+                </MudTd>
+                <MudTd>
+                    @if (_results.TryGetValue(context.Id, out var status))
+                    {
+                        <MudChip T="string" Size="Size.Small" Icon="@(status == "saved" ? Icons.Material.Filled.Done : Icons.Material.Filled.Info)"
+                                 Color="@(status == "saved" ? Color.Success : Color.Info)">@L[status]</MudChip>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Close"]</MudButton>
+        <MudButton OnClick="SaveAsync" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Busy || !Pending.Any())">
+            @if (Busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            @L["Submit", Pending.Count()]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>已确认且缺译名的当前批次，保留打开时的版本。</summary>
+    [Parameter, EditorRequired] public required SpiderTerm[] Terms { get; set; }
+    private readonly Dictionary<string, string> _drafts = [];
+    private readonly Dictionary<string, string> _results = [];
+    private IEnumerable<SpiderTerm> Pending => Terms.Where(t => !_results.ContainsKey(t.Id)
+        && !string.IsNullOrWhiteSpace(_drafts.GetValueOrDefault(t.Id)));
+
+    protected override bool Dirty => _drafts.Any(d => !string.IsNullOrWhiteSpace(d.Value) && _results.GetValueOrDefault(d.Key) != "saved");
+    protected override string CancelTitle => L["Close"];
+    protected override string DiscardMessage => L["Discard"];
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var items = Pending.Select(t => new SpiderTermUpdate(t.Id, t.Version, _drafts[t.Id])).ToArray();
+        if (items.Length == 0) return;
+        var response = await SendAsync<SpiderTermResponse>("term-translations", new SpiderTermBatch(items));
+        foreach (var result in response.Results) _results[result.TermId] = result.Status;
+        var saved = response.Results.Count(r => r.Status == "saved");
+        Snackbar.Add(L["Receipt", saved, items.Length], saved == items.Length ? Severity.Success : Severity.Info);
+        if (!Dirty) Dialog.Close(DialogResult.Ok(response.Terms));
+    });
+}

@@ -213,6 +213,8 @@
     private int _member;
     private int _order = 1;
     public int CurrentOrder => _draft?.Original.Order ?? 0;
+    /// <summary>仅在用户主动核对时读取当前分段，不保存草稿。</summary>
+    public (Segment Segment, string? Draft)? CurrentText => _draft is null ? null : (_draft.Original, _draft.TargetText);
     private bool _search, _window;
     private string? _source, _target, _status, _issue, _severity, _matches;
     private static readonly string[][] Filters =

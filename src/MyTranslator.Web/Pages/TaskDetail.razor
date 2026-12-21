@@ -72,6 +72,7 @@ else if (_summary is not null)
             @if (_summary.Source?.Kind == "spider" && _tool == "Spider")
             {
                 <SpiderWorkspace @key="(TaskId, _summary.ExtractionRevision)" Summary="_summary"
+                                 Current="@(() => _segmentList?.CurrentText)"
                                  OnUpdated="OnRunTaskStateChangedAsync"
                                  Disabled="_editorDirty || _referenceBlocked || _translationRunActive || _reviewRunActive || _applying" />
             }

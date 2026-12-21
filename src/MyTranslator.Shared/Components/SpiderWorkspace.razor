@@ -9,7 +9,7 @@
         <SpiderBody TaskId="Summary.TaskId" Disabled="Disabled" OnUpdated="OnUpdated" />
     </MudTabPanel>
     <MudTabPanel Text="@L["Terms"]" Icon="@Icons.Material.Filled.Book">
-        <SpiderTerms TaskId="Summary.TaskId" />
+        <SpiderTerms TaskId="Summary.TaskId" Current="Current" Revision="Summary.ExtractionRevision" Disabled="Disabled" OnUpdated="OnUpdated" />
     </MudTabPanel>
     <MudTabPanel Text="@L["Titles"]" Icon="@Icons.Material.Filled.Title">
         <SpiderTitles TaskId="Summary.TaskId" Disabled="Disabled" />
@@ -19,6 +19,9 @@
 @code {
     /// <summary>当前外部任务及其提取修订。</summary>
     [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }
+
+    /// <summary>预检时读取工作台当前分段和草稿。</summary>
+    [Parameter, EditorRequired] public required Func<(Segment Segment, string? Draft)?> Current { get; set; }
 
     /// <summary>工作台有草稿或活动运行时禁止同步写入。</summary>
     [Parameter] public bool Disabled { get; set; }

@@ -4,6 +4,13 @@ public sealed record SpiderPreview(string ServiceUrl, string RemoteId, string Na
     string TargetLanguage, int Total, int Completed, int Failed, Guid? LocalTaskId);
 
 public sealed record SpiderTerm(string Id, string SourceTerm, string? TargetTerm, string Status, string Version, bool Imported);
+public sealed record SpiderTermUpdate(string TermId, string Version, string TargetTerm);
+public sealed record SpiderTermBatch(SpiderTermUpdate[] Items);
+public sealed record SpiderTermResult(string TermId, string Status);
+public sealed record SpiderTermResponse(SpiderTerm[] Terms, SpiderTermResult[] Results);
+public sealed record SpiderTermCheck(int ExtractionRevision, Guid SegmentId, int Version, string? Draft);
+public sealed record SpiderMatch(string TermId, string SourceTerm, string? TargetTerm, string Result);
+public sealed record SpiderMatches(SpiderMatch[] Matches);
 
 public sealed record SpiderChange(Guid SegmentId, int Version, string Chapter, string ChapterId, int ParagraphIndex,
     int Order, string TranslatedText, string Status, string? RemoteText, string? RemoteVersion);

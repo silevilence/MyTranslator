@@ -13,4 +13,18 @@
   <data name="Missing" xml:space="preserve"><value>缺译名</value></data>
   <data name="Imported" xml:space="preserve"><value>已带入</value></data>
   <data name="Skipped" xml:space="preserve"><value>重名或超长，未带入</value></data>
+  <data name="Live" xml:space="preserve"><value>读取最新术语</value></data>
+  <data name="CheckDraft" xml:space="preserve"><value>预检当前草稿</value></data>
+  <data name="CheckSaved" xml:space="preserve"><value>检查远端译文</value></data>
+  <data name="Translate" xml:space="preserve"><value>补译缺失译名</value></data>
+  <data name="MissingOnly" xml:space="preserve"><value>只看缺译名</value></data>
+  <data name="None" xml:space="preserve"><value>没有缺译名的已确认术语。</value></data>
+  <data name="NoHit" xml:space="preserve"><value>本段未命中已确认术语。</value></data>
+  <data name="found" xml:space="preserve"><value>已使用</value></data>
+  <data name="not_found" xml:space="preserve"><value>未使用</value></data>
+  <data name="missing_translation" xml:space="preserve"><value>缺译名</value></data>
+  <data name="Checked" xml:space="preserve"><value>第 {0} 段 · {1}</value></data>
+  <data name="LabelDraft" xml:space="preserve"><value>草稿预检</value></data>
+  <data name="LabelRemote" xml:space="preserve"><value>远端已保存译文</value></data>
+  <data name="DraftHelp" xml:space="preserve"><value>预检会把当前段的草稿发送给 Spider 检查用词，不保存译文。</value></data>
 </root>

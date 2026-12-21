@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Help" xml:space="preserve"><value>仅提交填有译名的词条，每批最多 100 条。若版本有变化，请保留草稿并重新读取。</value></data>
+  <data name="Source" xml:space="preserve"><value>原文</value></data>
+  <data name="Target" xml:space="preserve"><value>译名</value></data>
+  <data name="Status" xml:space="preserve"><value>回写结果</value></data>
+  <data name="For" xml:space="preserve"><value>{0} 的译名</value></data>
+  <data name="saved" xml:space="preserve"><value>已保存</value></data>
+  <data name="conflict" xml:space="preserve"><value>版本已变</value></data>
+  <data name="missing" xml:space="preserve"><value>词条不存在</value></data>
+  <data name="invalid" xml:space="preserve"><value>不符合补译条件</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Submit" xml:space="preserve"><value>提交 {0} 个译名</value></data>
+  <data name="Discard" xml:space="preserve"><value>还有未写入的译名，确定放弃这些草稿吗？</value></data>
+  <data name="Receipt" xml:space="preserve"><value>已保存 {0} / {1} 个译名。</value></data>
+</root>

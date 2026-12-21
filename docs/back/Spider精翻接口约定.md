@@ -41,6 +41,11 @@
 - `GET /titles` 读取 Spider 最新材料，按作品、卷、章节返回 `{kind,key,version,fields:[{name,source,translation}]}` 数组。kind 为 metadata、volume、chapter。作品 key 固定为 metadata，按 title、author、description、原序 tag 展示非空来源。卷用原卷名去重和定位，章用远端 chapterId 定位。
 - `POST /titles` 接受 `{kind,key,version,translations:[...]}`，按 fields 原顺序提供非空译文，标签逐项对应。先按 key、version 核对材料，再携带同一版本提交给 Spider。成功回读该项最新值。过期返回 409 `spider_conflict`，保留对照和草稿，由用户重新核对。正文及本地确认不变。
 
+### 补译术语与段落预检
+
+- `GET /terms?live=true` 查 Spider 实时清单，缺省查本地快照。已确认且无译名的词条允许补译。`POST /term-translations` 传 `{items:[{termId,version,targetTerm}]}`，每批 1–100 条。逐项核对当前状态和版本，返回 `{terms,results:[{termId,status}]}`，status 为 saved、missing、conflict 或 invalid。只补译名，保留 Spider 词条状态。成功项可加入本任务独占且仍在使用的原术语表，已存在的本地译法不覆盖。
+- `POST /term-check` 传 `{extractionRevision,segmentId,version,draft}`。draft 为当前草稿，省略或 null 时核对 Spider 已保存译文。服务端核对原文位置，调用段落术语检查，返回 `{matches:[{termId,sourceTerm,targetTerm,result}]}`，result 为 found、not_found、missing_translation。不保存草稿、不修改同步记录。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。

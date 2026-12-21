@@ -1,6 +1,5 @@
-@inherits SpiderPanelBase
+@inherits SpiderEditBase
 @inject IStringLocalizer<SpiderTitleDialog> L
-@inject AuthStateProvider Auth
 
 <MudDialog OnKeyDown="KeyAsync">
     <DialogContent>
@@ -50,7 +49,6 @@
 </MudDialog>
 
 @code {
-    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
     /// <summary>用户打开的作品、卷或章节快照。</summary>
     [Parameter, EditorRequired] public required SpiderTitle Item { get; set; }
@@ -59,7 +57,9 @@
     private string[] _values = [];
     private bool _moved;
     private bool _showMissing;
-    private bool Dirty => !_values.SequenceEqual(_current.Fields.Select(f => f.Translation ?? ""));
+    protected override bool Dirty => !_values.SequenceEqual(_current.Fields.Select(f => f.Translation ?? ""));
+    protected override string CancelTitle => L["Cancel"];
+    protected override string DiscardMessage => L["Discard"];
 
     protected override void OnInitialized()
     {
@@ -86,17 +86,4 @@
         Dialog.Close(DialogResult.Ok(saved));
     });
 
-    private async Task<bool> CanLeaveAsync() => !Busy && (!Dirty || await ConfirmAsync(L["Cancel"], L["Discard"]));
-
-    private async Task BeforeLeaveAsync(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
-    {
-        if (await Auth.GetTokenAsync() is not null && !await CanLeaveAsync()) context.PreventNavigation();
-    }
-
-    private async Task CancelAsync()
-    {
-        if (await CanLeaveAsync()) Dialog.Cancel();
-    }
-
-    private Task KeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
 }

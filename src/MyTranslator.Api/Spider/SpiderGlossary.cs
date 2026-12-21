@@ -14,10 +14,14 @@ internal sealed partial class SpiderService
 {
     private sealed record TermList(SpiderTerm[] Terms);
 
-    public async Task<SpiderTerm[]> TermsAsync(Guid taskId, CancellationToken ct) =>
-        BookState.Read(await BindingAsync(taskId, ct)).Terms;
+    public async Task<SpiderTerm[]> TermsAsync(Guid taskId, bool live, CancellationToken ct)
+    {
+        var binding = await BindingAsync(taskId, ct);
+        var state = BookState.Read(binding);
+        return live ? await LiveTermsAsync(binding, state, ct) : state.Terms;
+    }
 
-    private async Task ImportGlossaryAsync(TranslationTask task, SpiderBinding binding, BookState state, CancellationToken ct)
+    private async Task<SpiderTerm[]> LiveTermsAsync(SpiderBinding binding, BookState state, CancellationToken ct)
     {
         var terms = (await client.RequestAsync<TermList>(binding, "/terms", ct)).Terms;
         if (terms is null || terms.Any(t => t is null || string.IsNullOrWhiteSpace(t.Id)
@@ -26,6 +30,13 @@ internal sealed partial class SpiderService
             || terms.Select(t => t.Id).Distinct().Count() != terms.Length)
             throw new SpiderException("spider_invalid_response", 502);
 
+        var imported = state.Terms.Where(t => t.Imported).Select(t => t.Id).ToHashSet();
+        return terms.Select(t => t with { Imported = imported.Contains(t.Id) }).ToArray();
+    }
+
+    private async Task ImportGlossaryAsync(TranslationTask task, SpiderBinding binding, BookState state, CancellationToken ct)
+    {
+        var terms = await LiveTermsAsync(binding, state, ct);
         var name = Path.GetFileNameWithoutExtension(task.FileName);
         if (name.Length > 80) name = name[..80];
         var glossary = new Glossary { Id = Guid.NewGuid(), Name = $"Spider · {name}" };
