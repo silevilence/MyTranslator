@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="title" xml:space="preserve"><value>书名</value></data>
+  <data name="author" xml:space="preserve"><value>作者</value></data>
+  <data name="description" xml:space="preserve"><value>简介</value></data>
+  <data name="tag" xml:space="preserve"><value>标签</value></data>
+  <data name="chapter" xml:space="preserve"><value>章名</value></data>
+  <data name="volume" xml:space="preserve"><value>卷名</value></data>
+  <data name="Moved" xml:space="preserve"><value>原文或字段已变化。请保留草稿并重新打开最新材料。</value></data>
+  <data name="Remote" xml:space="preserve"><value>现有译文：{0}</value></data>
+  <data name="Translation" xml:space="preserve"><value>{0}译文</value></data>
+  <data name="Required" xml:space="preserve"><value>请补全译文。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Read" xml:space="preserve"><value>核对最新译文</value></data>
+  <data name="Submit" xml:space="preserve"><value>回写到 Spider</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>提交会替换上方列出的 Spider 现有译文，请核对后继续。</value></data>
+  <data name="Discard" xml:space="preserve"><value>放弃尚未提交的作品信息或标题译文？</value></data>
+</root>

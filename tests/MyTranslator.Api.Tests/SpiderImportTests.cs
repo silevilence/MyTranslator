@@ -24,9 +24,9 @@ public sealed partial class SpiderTests
         private object Materials() => new
         {
             chapters = Chapters,
-            volumes = new[] { new { source = "巻一", version = "v1" } },
-            metadata = new { source = new { title = "冬日", author = "作者", description = "", tags = new[] { "雪" } },
-                translation = new { tags = Array.Empty<string>() }, version = "m1" }
+            volumes = new[] { new { source = "巻一", version = VolumeVersion, translation = Volume } },
+            metadata = new { source = new { title = "冬日", author = "作者", description = "あらすじ", tags = new[] { "雪", "桜" } },
+                translation = Metadata, version = MetaVersion }
         };
     }
 

@@ -1,0 +1,102 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderTitleDialog> L
+@inject AuthStateProvider Auth
+
+<MudDialog OnKeyDown="KeyAsync">
+    <DialogContent>
+        <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
+        <MudStack Spacing="2">
+            @if (Error is not null)
+            {
+                <ErrorBanner Message="@Error" OnRetry="RefreshAsync" RetryText="@L["Read"]" />
+            }
+            @if (_moved)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Moved"]</MudAlert>
+            }
+            @for (var i = 0; i < _current.Fields.Length; i++)
+            {
+                var index = i;
+                var field = _current.Fields[index];
+                <MudGrid Spacing="2">
+                    <MudItem xs="6">
+                        <MudText Typo="Typo.caption">@L[field.Name]</MudText>
+                        <MudText Typo="Typo.body2">@field.Source</MudText>
+                        @if (!string.IsNullOrWhiteSpace(field.Translation))
+                        {
+                            <MudText Typo="Typo.body2">@L["Remote", field.Translation]</MudText>
+                        }
+                    </MudItem>
+                    <MudItem xs="6">
+                        <MudTextField T="string" Variant="Variant.Outlined" Label="@L["Translation", L[field.Name]]"
+                                      Immediate="true" @bind-Value="_values[index]" Disabled="Busy" Lines="@(field.Name == "description" ? 4 : 1)"
+                                      Error="@(_showMissing && string.IsNullOrWhiteSpace(_values[index]))" ErrorText="@L["Required"]" />
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Cancel"]</MudButton>
+        <MudButton OnClick="RefreshAsync" Disabled="Busy">@L["Read"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(Busy || !Dirty || _moved)">
+            @if (Busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            @L["Submit"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    /// <summary>用户打开的作品、卷或章节快照。</summary>
+    [Parameter, EditorRequired] public required SpiderTitle Item { get; set; }
+
+    private SpiderTitle _current = null!;
+    private string[] _values = [];
+    private bool _moved;
+    private bool _showMissing;
+    private bool Dirty => !_values.SequenceEqual(_current.Fields.Select(f => f.Translation ?? ""));
+
+    protected override void OnInitialized()
+    {
+        _current = Item;
+        _values = Item.Fields.Select(f => f.Translation ?? "").ToArray();
+    }
+
+    private Task RefreshAsync() => RunAsync(async () =>
+    {
+        var rows = await SendAsync<SpiderTitle[]>("titles");
+        var latest = rows.SingleOrDefault(r => r.Kind == Item.Kind && r.Key == Item.Key);
+        _moved = latest is null || !latest.Fields.Select(f => (f.Name, f.Source))
+            .SequenceEqual(Item.Fields.Select(f => (f.Name, f.Source)));
+        if (!_moved) _current = latest!;
+    });
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        _showMissing = _values.Any(string.IsNullOrWhiteSpace);
+        if (_showMissing || _moved || !Dirty) return;
+        if (_current.Fields.Any(f => !string.IsNullOrWhiteSpace(f.Translation)) && !await ConfirmAsync(L["Submit"], L["Overwrite"])) return;
+        var request = new SpiderTitleUpdate(_current.Kind, _current.Key, _current.Version, _values);
+        var saved = await SendAsync<SpiderTitle>("titles", request);
+        Dialog.Close(DialogResult.Ok(saved));
+    });
+
+    private async Task<bool> CanLeaveAsync() => !Busy && (!Dirty || await ConfirmAsync(L["Cancel"], L["Discard"]));
+
+    private async Task BeforeLeaveAsync(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
+    {
+        if (await Auth.GetTokenAsync() is not null && !await CanLeaveAsync()) context.PreventNavigation();
+    }
+
+    private async Task CancelAsync()
+    {
+        if (await CanLeaveAsync()) Dialog.Cancel();
+    }
+
+    private Task KeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}

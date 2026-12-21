@@ -1,0 +1,79 @@
+@inherits SpiderPanelBase
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SpiderTitles> L
+
+<MudStack Spacing="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center">
+        <MudText Typo="Typo.body2">@L["Help"]</MudText>
+        <MudSpacer />
+        <MudButton Disabled="Busy" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">@L["Read"]</MudButton>
+    </MudStack>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        @if (Busy)
+        {
+            <MudSkeleton Height="160px" />
+        }
+        else if (_rows.Length > 0)
+        {
+            <MudTable T="SpiderTitle" Items="_rows" Dense="true" Virtualize="true" Height="320px" FixedHeader="true">
+                <HeaderContent>
+                    <MudTh>@L["Kind"]</MudTh>
+                    <MudTh>@L["Source"]</MudTh>
+                    <MudTh>@L["Translated"]</MudTh>
+                    <MudTh>@L["Action"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@L[context.Kind]</MudTd>
+                    <MudTd>
+                        @context.Fields[0].Source
+                        @if (context.Kind == "chapter")
+                        {
+                            <MudText Typo="Typo.caption"><code class="mt-mono">@context.Key</code></MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        @context.Fields[0].Translation
+                        @if (context.Fields.Any(f => string.IsNullOrWhiteSpace(f.Translation)))
+                        {
+                            <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.EditNote" Color="Color.Info">@L["Incomplete"]</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudButton Disabled="Disabled" Size="Size.Small" Color="Color.Primary" OnClick="() => EditAsync(context)">
+                            @L["Edit"]
+                        </MudButton>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+        else if (Error is null)
+        {
+            <EmptyState Title="@L["Empty"]" ActionText="@L["Read"]" OnAction="LoadAsync" />
+        }
+    </div>
+</MudStack>
+
+@code {
+    private SpiderTitle[] _rows = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private Task LoadAsync() => RunAsync(async () => _rows = await SendAsync<SpiderTitle[]>("titles"));
+
+    private async Task EditAsync(SpiderTitle item)
+    {
+        var dialog = await Dialogs.ShowAsync<SpiderTitleDialog>(L[item.Kind], new DialogParameters<SpiderTitleDialog>
+        {
+            { d => d.TaskId, TaskId }, { d => d.Item, item }
+        }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, BackdropClick = false, CloseOnEscapeKey = false });
+        if (await dialog.Result is { Canceled: false, Data: SpiderTitle saved })
+        {
+            _rows = _rows.Select(row => row == item ? saved : row).ToArray();
+            Snackbar.Add(L["Saved"], Severity.Success);
+        }
+    }
+}

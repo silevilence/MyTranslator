@@ -14,3 +14,7 @@ public sealed record SpiderRetry(int ExtractionRevision, Guid RequestId);
 public sealed record SpiderResolution(int ExtractionRevision, Guid SegmentId, int Version, string RemoteVersion, string Choice);
 public sealed record SpiderSelection(Guid SegmentId, int Version);
 public sealed record SpiderSubmit(int ExtractionRevision, SpiderSelection[] Items);
+
+public sealed record SpiderField(string Name, string Source, string? Translation);
+public sealed record SpiderTitle(string Kind, string Key, string Version, SpiderField[] Fields);
+public sealed record SpiderTitleUpdate(string Kind, string Key, string Version, string[] Translations);

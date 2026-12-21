@@ -34,6 +34,8 @@
     <EmbeddedResource Update="Resources\SpiderWorkspace.resx"><LogicalName>MyTranslator.Shared.Components.SpiderWorkspace.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\SpiderTerms.resx"><LogicalName>MyTranslator.Shared.Components.SpiderTerms.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\SpiderBody.resx"><LogicalName>MyTranslator.Shared.Components.SpiderBody.resources</LogicalName></EmbeddedResource>
+    <EmbeddedResource Update="Resources\SpiderTitles.resx"><LogicalName>MyTranslator.Shared.Components.SpiderTitles.resources</LogicalName></EmbeddedResource>
+    <EmbeddedResource Update="Resources\SpiderTitleDialog.resx"><LogicalName>MyTranslator.Shared.Components.SpiderTitleDialog.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\FileImportPanel.resx"><LogicalName>MyTranslator.Shared.Components.FileImportPanel.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\ProviderEditDialog.resx"><LogicalName>MyTranslator.Shared.Components.ProviderEditDialog.resources</LogicalName></EmbeddedResource>
     <EmbeddedResource Update="Resources\ModelEditDialog.resx"><LogicalName>MyTranslator.Shared.Components.ModelEditDialog.resources</LogicalName></EmbeddedResource>

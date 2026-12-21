@@ -19,7 +19,7 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
         var dialog = await Dialogs.ShowAsync<ConfirmDialog>(title, new MudBlazor.DialogParameters<ConfirmDialog>
         {
             { x => x.Title, title }, { x => x.Message, message }
-        });
+        }, new MudBlazor.DialogOptions { CloseOnEscapeKey = true, BackdropClick = false });
         return await dialog.Result is { Canceled: false } && !_lifetime.IsCancellationRequested && !Disabled;
     }
 

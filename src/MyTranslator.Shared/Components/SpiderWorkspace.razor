@@ -11,6 +11,9 @@
     <MudTabPanel Text="@L["Terms"]" Icon="@Icons.Material.Filled.Book">
         <SpiderTerms TaskId="Summary.TaskId" />
     </MudTabPanel>
+    <MudTabPanel Text="@L["Titles"]" Icon="@Icons.Material.Filled.Title">
+        <SpiderTitles TaskId="Summary.TaskId" Disabled="Disabled" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
