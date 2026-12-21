@@ -38,5 +38,10 @@ public sealed record ResolveReview(int ExtractionRevision, string RemoteId, stri
 
 public sealed record SpiderChapterChange(string ChapterId, string Title, int? OldOrder, int? NewOrder,
     bool Changed, int ParagraphCount);
-public sealed record SpiderSourcePreview(int ExtractionRevision, string Version, SpiderChapterChange[] Chapters, bool Reordered);
+public sealed record SpiderParagraphChange(string ChapterId, string Chapter, int? OldIndex, int? NewIndex, string SourceText,
+    string? TranslatedText, bool Confirmed);
+public sealed record SpiderArchivedText(int ExtractionRevision, string ChapterId, string Chapter, int ParagraphIndex,
+    string SourceText, string TranslatedText, bool Confirmed);
+public sealed record SpiderSourcePreview(int ExtractionRevision, string Version, SpiderChapterChange[] Chapters, bool Reordered,
+    SpiderParagraphChange[] Paragraphs);
 public sealed record SpiderSourceUpdate(int ExtractionRevision, string Version, string Mode, string[] ChapterIds);

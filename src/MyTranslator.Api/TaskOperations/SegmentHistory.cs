@@ -22,7 +22,8 @@ public sealed class SegmentHistory(AppDbContext db, TaskOperationLock taskLock, 
         JsonSerializer.Deserialize<List<Choice>>(row.DecisionsJson ?? "[]")!;
 
     internal static bool ChangedSince(TranslationSegment row, int? version, string? reviewed) =>
-        row.TargetText != reviewed || version < row.Version && Edits(row).Any(e => e.Version >= version && e.TargetText != reviewed);
+        row.TargetText != reviewed || version < row.Version &&
+            Edits(row).Any(e => e.Version >= version && (e.Action == "source_revision" || e.TargetText != reviewed));
 
     internal static void Record(TranslationSegment row, string action)
     {

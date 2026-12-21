@@ -20,4 +20,19 @@
   <data name="AppendMessage" xml:space="preserve"><value>追加 {0} 章，并调整已有章节的顺序。暂时保留原文有变或已从 Spider 移除的章节。</value></data>
   <data name="Done" xml:space="preserve"><value>本地章节已更新</value></data>
   <data name="None" xml:space="preserve"><value>—</value></data>
+  <data name="Archive" xml:space="preserve"><value>查看旧译</value></data>
+  <data name="Revise" xml:space="preserve"><value>应用全部原文修订</value></data>
+  <data name="NoArchive" xml:space="preserve"><value>还没有旧译</value></data>
+  <data name="Expired" xml:space="preserve"><value>以下旧译仅供核对。原审核意见和检查结果已过期。</value></data>
+  <data name="Original" xml:space="preserve"><value>原文</value></data>
+  <data name="Translation" xml:space="preserve"><value>译文</value></data>
+  <data name="OldText" xml:space="preserve"><value>旧译</value></data>
+  <data name="Confirmed" xml:space="preserve"><value>已确认</value></data>
+  <data name="Location" xml:space="preserve"><value>修订 {0} · {1} · 第 {2} 段</value></data>
+  <data name="Paragraph" xml:space="preserve"><value>旧段 → 新段</value></data>
+  <data name="Drop" xml:space="preserve"><value>不再沿用</value></data>
+  <data name="Take" xml:space="preserve"><value>采用新段</value></data>
+  <data name="Keep" xml:space="preserve"><value>保留</value></data>
+  <data name="Impact" xml:space="preserve"><value>变动的旧章中，保留 {0} 段，采用新段 {1} 段，不再沿用 {2} 段，其中 {3} 条旧译留作核对。</value></data>
+  <data name="ReviseMessage" xml:space="preserve"><value>应用全部变化，包括未勾选的新章。新增 {0} 章，移除 {1} 章。{2} 受影响的审核意见和检查结果将过期，Spider 书库原文不变。</value></data>
 </root>

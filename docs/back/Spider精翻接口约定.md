@@ -61,6 +61,10 @@
 - `GET /source` 返回只读预览 `{extractionRevision,version,chapters,reordered}`。只列有变化的章节，字段为 chapterId、title、oldOrder、newOrder、changed、paragraphCount。顺序从 1 开始，旧顺序为空表示新增，新顺序为空表示移除。changed 表示既有章节的原文、标题、段落位置或跳过状态改变。reordered 表示共有章节相对次序改变。比较依据为章节 ID，重名不合并。
 - `POST /source` 传 `{extractionRevision,version,mode:"append",chapterIds}`，仅追加选定的新章，按 Spider 顺序排列共同章节，已从远端移除的章节暂留在末尾。允许仅调整共有章节次序。已存在章节的原文、译文和确认状态不变。服务端重新获取材料核对预览版本，期间本地分段版本、远端材料有变化返回 409 `spider_conflict`。等待回执时返回 409 `spider_receipt_pending`。成功后返回新任务摘要，提取修订递增，旧游标和批次失效。此操作只更新本地任务。
 
+- 预览还含 `paragraphs`，只展开原文有变及移除的旧章。每行含 chapterId、chapter、oldIndex、newIndex、sourceText、translatedText、confirmed。段落序号从 0 开始。两侧均有序号表示保留，仅有旧序号表示不再沿用，仅有新序号表示采用 Spider 的新段。不会把无法对应的两行假定为同一段。
+- `POST /source` 以 mode 为 `revise`、chapterIds 为空数组时，同步全部原文变化（含增删章和调序）。旧章内原文及跳过状态相同且能唯一对应的段落保留本地译文和确认状态，更新远端版本。两侧译文同时有变时保留本地内容并标记冲突。对新增、改写和歧义段按新材料导入，旧译和旧审核意见留作核对，旧检查结果不再适用。若应用后没有可译分段则返回 422 `spider_invalid_data`，原任务保持不变。
+- `GET /archive` 只查本地旧译，无需 Spider 在线。每项含 extractionRevision、chapterId、chapter、paragraphIndex、sourceText、translatedText、confirmed。受影响章节原有本地审核意见在 `GET /reviews` 标记为 stale，不可再提交。工作台分段历史 action 新增 `source_revision`，表示审核后原文章节有变化。仅按修订后的新序号继续回写，旧版本不得使用。以上操作均不改变 Spider 书库原文。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。

@@ -6,10 +6,16 @@
     <MudText Typo="Typo.body2">@L["Description"]</MudText>
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
         <MudButton Disabled="Busy" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+        <MudButton Disabled="Busy" StartIcon="@Icons.Material.Filled.History" OnClick="ArchiveAsync">@L["Archive"]</MudButton>
         @if (_preview is not null && (_preview.Reordered || _preview.Chapters.Any(c => c.OldOrder is null)))
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || Disabled || _selected.Count == 0 && !_preview.Reordered)"
                        OnClick="AppendAsync">@L[_selected.Count == 0 && _preview.Reordered ? "Reorder" : "Append"]</MudButton>
+        }
+        @if (_preview is not null && _preview.Chapters.Any(c => c.Changed || c.NewOrder is null))
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.WarningAmber"
+                       Disabled="@(Busy || Disabled)" OnClick="ReviseAsync">@L["Revise"]</MudButton>
         }
     </MudStack>
     <div aria-live="polite">
@@ -17,9 +23,30 @@
         {
             <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
         }
-        @if (_preview is null && Busy)
+        @if (Busy && _preview is null)
         {
             <MudSkeleton Height="160px" />
+        }
+        else if (_archive is { Length: 0 })
+        {
+            <EmptyState Title="@L["NoArchive"]" />
+        }
+        else if (_archive is not null)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true">@L["Expired"]</MudAlert>
+            <MudTable T="SpiderArchivedText" Items="_archive" Dense="true" Virtualize="true" FixedHeader="true" Height="320px">
+                <HeaderContent>
+                    <MudTh>@L["Title"]</MudTh><MudTh>@L["Original"]</MudTh><MudTh>@L["OldText"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@L["Location", context.ExtractionRevision, context.Chapter, context.ParagraphIndex + 1]</MudTd>
+                    <MudTd><span class="preview">@context.SourceText</span></MudTd>
+                    <MudTd>
+                        <span class="preview">@context.TranslatedText</span>
+                        @if (context.Confirmed) { <MudText Typo="Typo.caption">@L["Confirmed"]</MudText> }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
         }
         else if (_preview?.Chapters.Length == 0)
         {
@@ -53,6 +80,27 @@
                     </MudTd>
                 </RowTemplate>
             </MudTable>
+            @if (preview.Paragraphs.Length != 0)
+            {
+                <MudAlert Severity="Severity.Info" Class="my-2" Dense="true">@Impact(preview)</MudAlert>
+                <MudTable T="SpiderParagraphChange" Items="preview.Paragraphs" Dense="true" Virtualize="true" FixedHeader="true" Height="300px">
+                    <HeaderContent>
+                        <MudTh>@L["Title"]</MudTh><MudTh>@L["Paragraph"]</MudTh>
+                        <MudTh>@L["Original"]</MudTh><MudTh>@L["Translation"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Chapter</MudTd>
+                        <MudTd>
+                            @((context.OldIndex + 1)?.ToString() ?? L["None"].Value) → @((context.NewIndex + 1)?.ToString() ?? L["None"].Value)
+                            <MudText Typo="Typo.caption">@L[context.NewIndex is null ? "Drop" : context.OldIndex is null ? "Take" : "Keep"]</MudText>
+                        </MudTd>
+                        <MudTd><span class="preview">@context.SourceText</span></MudTd>
+                        <MudTd><span class="preview">@context.TranslatedText</span>
+                            @if (context.Confirmed) { <MudText Typo="Typo.caption">@L["Confirmed"]</MudText> }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
         }
     </div>
 </MudStack>
@@ -65,6 +113,7 @@
     [Parameter] public EventCallback<TaskSummary> OnApplied { get; set; }
 
     private SpiderSourcePreview? _preview;
+    private SpiderArchivedText[]? _archive;
     private readonly HashSet<string> _selected = [];
 
     protected override Task OnInitializedAsync() => LoadAsync();
@@ -72,8 +121,15 @@
     private Task LoadAsync() => RunAsync(async () =>
     {
         _selected.Clear();
+        _archive = null;
         _preview = null;
         _preview = await SendAsync<SpiderSourcePreview>("source");
+    });
+
+    private Task ArchiveAsync() => RunAsync(async () =>
+    {
+        _preview = null;
+        _archive = await SendAsync<SpiderArchivedText[]>("archive");
     });
 
     private void Toggle(string id, bool value)
@@ -82,14 +138,26 @@
         else _selected.Remove(id);
     }
 
-    private Task AppendAsync() => RunAsync(async () =>
+    private string Impact(SpiderSourcePreview preview) => L["Impact",
+        preview.Paragraphs.Count(p => p.OldIndex.HasValue && p.NewIndex.HasValue),
+        preview.Paragraphs.Count(p => !p.OldIndex.HasValue),
+        preview.Paragraphs.Count(p => !p.NewIndex.HasValue),
+        preview.Paragraphs.Count(p => !p.NewIndex.HasValue && p.TranslatedText is not null)];
+
+    private Task AppendAsync() => ApplyAsync(false);
+    private Task ReviseAsync() => ApplyAsync(true);
+
+    private Task ApplyAsync(bool revise) => RunAsync(async () =>
     {
-        if (_preview is not { } preview || Disabled || !await ConfirmAsync(L["AppendTitle"], L["AppendMessage", _selected.Count])) return;
+        if (_preview is not { } preview || Disabled) return;
+        var message = revise ? L["ReviseMessage", preview.Chapters.Count(c => c.OldOrder is null),
+            preview.Chapters.Count(c => c.NewOrder is null), Impact(preview)] : L["AppendMessage", _selected.Count];
+        if (!await ConfirmAsync(L[revise ? "Revise" : "AppendTitle"], message)) return;
         await OnApplying.InvokeAsync((TaskId, true));
         try
         {
             var updated = await SendAsync<TaskSummary>("source",
-                new SpiderSourceUpdate(preview.ExtractionRevision, preview.Version, "append", _selected.ToArray()));
+                new SpiderSourceUpdate(preview.ExtractionRevision, preview.Version, revise ? "revise" : "append", revise ? [] : _selected.ToArray()));
             Snackbar.Add(L["Done"], Severity.Success);
             await OnApplied.InvokeAsync(updated);
         }

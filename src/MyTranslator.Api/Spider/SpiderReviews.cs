@@ -36,6 +36,12 @@ internal sealed partial class SpiderService
             chapter is null || review.Resolution == "superseded" ||
             review.ParagraphIndices.Any(index => !chapter.Paragraphs.Any(p => p.Remote.ParagraphIndex == index)));
 
+    private static SpiderReview LocalView(ReviewComment comment, BookRow row, bool stale) =>
+        new(comment.Id, null, row.Chapter.ChapterId, row.Chapter.Title,
+            [row.Paragraph.Remote.ParagraphIndex], comment.Severity.ToWireValue(),
+            string.IsNullOrWhiteSpace(comment.Suggestion) ? comment.Issue : comment.Issue + "\n" + comment.Suggestion,
+            null, "open", null, SegmentHistory.Decision(row.Segment, comment), stale);
+
     private async Task<SpiderReview[]> ReviewViewsAsync(SpiderBinding binding, TranslationTask task, BookState state, CancellationToken ct)
     {
         var chapters = state.Chapters.ToDictionary(c => c.ChapterId);
@@ -53,13 +59,9 @@ internal sealed partial class SpiderService
         {
             var comment = item.Comment;
             var row = rows[comment.SegmentId];
-            var decision = SegmentHistory.Decision(row.Segment, comment);
             var stale = SegmentHistory.ChangedSince(row.Segment, item.SegmentVersion, item.TargetText)
                 || row.Paragraph.LastTarget != row.Segment.TargetText || row.Paragraph.Issue is not null;
-            var local = new SpiderReview(comment.Id, null, row.Chapter.ChapterId, row.Chapter.Title,
-                [row.Paragraph.Remote.ParagraphIndex], comment.Severity.ToWireValue(),
-                string.IsNullOrWhiteSpace(comment.Suggestion) ? comment.Issue : comment.Issue + "\n" + comment.Suggestion,
-                null, "open", null, decision, stale);
+            var local = LocalView(comment, row, stale);
             // 新增意见没有幂等键。仅匹配在本次提交之后出现的、位置与内容都相同的意见。
             if (state.Publishing.TryGetValue(comment.Id, out var previous))
             {
@@ -72,8 +74,14 @@ internal sealed partial class SpiderService
                 }
             }
             if (state.Published.TryGetValue(comment.Id, out var remoteId) && remote.Remove(remoteId, out var linked))
-                views.Add(linked with { LocalId = comment.Id, LocalDecision = decision, Stale = linked.Stale || stale });
+                views.Add(linked with { LocalId = comment.Id, LocalDecision = local.LocalDecision, Stale = linked.Stale || stale });
             else views.Add(local);
+        }
+        foreach (var expired in state.ExpiredReviews)
+        {
+            if (state.Published.TryGetValue(expired.LocalId!.Value, out var id) && remote.Remove(id, out var linked))
+                views.Add(linked with { LocalId = expired.LocalId, LocalDecision = expired.LocalDecision, Stale = true });
+            else views.Add(expired);
         }
         return [.. views, .. remote.Values];
     }
@@ -84,6 +92,7 @@ internal sealed partial class SpiderService
 
     public async Task<SpiderReview[]> ReviewsAsync(Guid taskId, CancellationToken ct)
     {
+        await using var operation = Lock(taskId);
         var binding = await BindingAsync(taskId, ct);
         return await ReviewViewsAsync(binding, await LoadBookAsync(taskId, ct), BookState.Read(binding), ct);
     }
@@ -137,7 +146,7 @@ internal sealed partial class SpiderService
             (await ReviewViewsAsync(binding, task, state, ct)).SingleOrDefault(r => r.RemoteId == request.RemoteId)
                 ?? throw new SpiderException("spider_not_found", 404);
         var review = await ReadAsync();
-        if (review.Resolution == "superseded" || review.Resolution != request.Previous || review.ResolutionNote != request.PreviousNote)
+        if (review.Stale || review.Resolution != request.Previous || review.ResolutionNote != request.PreviousNote)
             throw new SpiderException("spider_conflict", 409);
         var receipt = await client.RequestAsync<ReviewReceipt>(binding, "/reviews/" + Uri.EscapeDataString(request.RemoteId),
             ct, new { request.Resolution, resolutionNote = request.Note }, HttpMethod.Put);

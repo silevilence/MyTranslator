@@ -8,7 +8,8 @@
   <data name="none" xml:space="preserve"><value>尚未审核</value></data>
   <data name="processing" xml:space="preserve"><value>审核中</value></data>
   <data name="failed" xml:space="preserve"><value>本段审核失败</value></data>
-  <data name="modified" xml:space="preserve"><value>审核后译文已修改</value></data>
+  <data name="modified" xml:space="preserve"><value>审核后原文或译文有变，旧意见已过期</value></data>
+  <data name="source_revision" xml:space="preserve"><value>原文章节修订前</value></data>
   <data name="unknown" xml:space="preserve"><value>审核版本未知</value></data>
   <data name="current" xml:space="preserve"><value>审核时与当前译文一致</value></data>
   <data name="Reviewed" xml:space="preserve"><value>审核时译文　{0}</value></data>

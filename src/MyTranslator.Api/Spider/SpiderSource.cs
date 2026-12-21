@@ -47,7 +47,8 @@ internal sealed partial class SpiderService
             task.Id, task.ExtractionRevision, materials.Chapters,
             segments = task.Segments.OrderBy(s => s.Order).Select(s => new { s.Id, s.Version })
         });
-        return new(task.ExtractionRevision, Convert.ToHexString(SHA256.HashData(bytes)), changes.ToArray(), reordered);
+        return new(task.ExtractionRevision, Convert.ToHexString(SHA256.HashData(bytes)), changes.ToArray(), reordered,
+            ParagraphChanges(task, state, materials, changes));
 
         static (int, string, bool) SourceKey(RemoteParagraph p) => (p.ParagraphIndex, p.SourceText, p.Status == "skipped");
     }
@@ -62,6 +63,12 @@ internal sealed partial class SpiderService
         var materials = await MaterialsAsync(binding, ct);
         var preview = PreviewSource(task, state, materials);
         if (request.Version != preview.Version) throw new SpiderException("spider_conflict", 409);
+        if (request.Mode == "revise" && request.ChapterIds is { Length: 0 } &&
+            preview.Chapters.Any(c => c.Changed || c.NewOrder is null))
+        {
+            await ReviseAsync(task, state, materials, preview, ct);
+            return await ApplyLayoutAsync(task, binding, state, ct);
+        }
         if (request.Mode != "append" || request.ChapterIds is null)
             throw new SpiderException("spider_invalid_data");
         var selected = request.ChapterIds.ToHashSet();

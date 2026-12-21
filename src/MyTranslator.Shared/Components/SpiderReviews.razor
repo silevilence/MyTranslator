@@ -67,7 +67,7 @@
                         {
                             <MudButton Disabled="@(Disabled || context.Stale)" Color="Color.Primary" OnClick="() => PublishAsync(context)">@L["Publish"]</MudButton>
                         }
-                        else if (context.Resolution != "superseded")
+                        else if (!context.Stale)
                         {
                             <MudButton Disabled="Disabled" Color="Color.Primary" OnClick="() => DecideAsync(context)">@L["Decide"]</MudButton>
                         }
