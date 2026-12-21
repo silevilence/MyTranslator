@@ -1,0 +1,95 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderDelivery> L
+
+<MudStack Spacing="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Refresh">
+            @if (Busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            @L["Check"]
+        </MudButton>
+        @if (_result is { } snapshot)
+        {
+            <MudText Typo="Typo.caption">@L["Time", snapshot.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")]</MudText>
+        }
+    </MudStack>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        else if (_result is null)
+        {
+            <MudSkeleton Height="120px" />
+        }
+        else
+        {
+            <MudText Typo="Typo.h2">@L["Local", _result.LocalCompleted, _result.LocalTotal]</MudText>
+            <MudText Typo="Typo.body2">@L["Pending", _result.Unsynced, _result.PendingReceipt]</MudText>
+            @if (_expired || Disabled || !ReferenceEquals(_summary, Summary))
+            {
+                <MudAlert Dense="true" Severity="Severity.Info" Class="mt-2">@L["Expired"]</MudAlert>
+            }
+            else if (_result.Complete && _result.Unsynced == 0 && _result.PendingReceipt == 0 && _result.LocalTotal == _result.LocalCompleted)
+            {
+                <MudAlert Dense="true" Severity="Severity.Success" Class="mt-2">@L["Complete"]</MudAlert>
+            }
+            else
+            {
+                <MudAlert Dense="true" Severity="Severity.Info" Class="mt-2">
+                    @(_result.Complete ? L["PendingLocal"] : L["Issues", _result.Issues.Length])
+                </MudAlert>
+            }
+            @if (_result.Issues.Length > 0)
+            {
+                <MudTable T="string" Dense="true" Items="_result.Issues" Virtualize="true" Height="200px">
+                    <RowTemplate><MudTd>@context</MudTd></RowTemplate>
+                </MudTable>
+            }
+        }
+    </div>
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(0)">@L["Body"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(1)">@L["Terms"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(2)">@L["Titles"]</MudButton>
+    </MudStack>
+</MudStack>
+
+@code {
+    /// <summary>任务摘要变化后，旧检查仅供参考。</summary>
+    [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }
+
+    /// <summary>切换到处理缺项的面板。</summary>
+    [Parameter] public EventCallback<int> OnOpen { get; set; }
+
+    private TaskSummary? _summary;
+    private SpiderCompletion? _result;
+    private bool _expired;
+    private int _generation;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        var generation = ++_generation;
+        _summary = Summary;
+        _result = null;
+        _expired = false;
+        _result = await SendAsync<SpiderCompletion>("completion");
+        _ = ExpireAsync(generation, Lifetime);
+    });
+
+    private async Task ExpireAsync(int generation, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1), ct);
+            if (generation != _generation || ct.IsCancellationRequested) return;
+            _expired = true;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+    }
+}

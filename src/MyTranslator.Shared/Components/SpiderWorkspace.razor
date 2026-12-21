@@ -4,7 +4,7 @@
 {
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Locked"]</MudAlert>
 }
-<MudTabs MinimumTabWidth="88px" TabPanelsClass="pt-3">
+<MudTabs MinimumTabWidth="88px" TabPanelsClass="pt-3" @bind-ActivePanelIndex="_tab">
     <MudTabPanel Text="@L["Body"]" Icon="@Icons.Material.Filled.Sync">
         <SpiderBody TaskId="Summary.TaskId" Disabled="Disabled" OnUpdated="OnUpdated" />
     </MudTabPanel>
@@ -14,9 +14,13 @@
     <MudTabPanel Text="@L["Titles"]" Icon="@Icons.Material.Filled.Title">
         <SpiderTitles TaskId="Summary.TaskId" Disabled="Disabled" />
     </MudTabPanel>
+    <MudTabPanel Text="@L["Completion"]" Icon="@Icons.Material.Filled.Checklist">
+        <SpiderDelivery TaskId="Summary.TaskId" Summary="Summary" Disabled="Disabled" OnOpen="index => _tab = index" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
+    private int _tab;
     /// <summary>当前外部任务及其提取修订。</summary>
     [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }
 

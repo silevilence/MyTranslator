@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Check" xml:space="preserve"><value>重新核对交付</value></data>
+  <data name="Time" xml:space="preserve"><value>检查时间 {0}</value></data>
+  <data name="Local" xml:space="preserve"><value>本地译文已完成 {0} / {1} 段</value></data>
+  <data name="Pending" xml:space="preserve"><value>未同步的正文 {0} 段 · 待核对回执 {1} 段</value></data>
+  <data name="Expired" xml:space="preserve"><value>结果已过期或工作台仍有变化，请保存并重新核对。</value></data>
+  <data name="Complete" xml:space="preserve"><value>Spider 交付检查已通过，可前往 Spider 导出整书。</value></data>
+  <data name="PendingLocal" xml:space="preserve"><value>Spider 未检出缺项，本地仍有待核对的修改。</value></data>
+  <data name="Issues" xml:space="preserve"><value>Spider 还有 {0} 项待处理</value></data>
+  <data name="Body" xml:space="preserve"><value>检查正文回写</value></data>
+  <data name="Terms" xml:space="preserve"><value>核对术语</value></data>
+  <data name="Titles" xml:space="preserve"><value>补齐作品与标题</value></data>
+</root>

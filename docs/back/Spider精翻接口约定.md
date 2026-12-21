@@ -46,6 +46,10 @@
 - `GET /terms?live=true` 查 Spider 实时清单，缺省查本地快照。已确认且无译名的词条允许补译。`POST /term-translations` 传 `{items:[{termId,version,targetTerm}]}`，每批 1–100 条。逐项核对当前状态和版本，返回 `{terms,results:[{termId,status}]}`，status 为 saved、missing、conflict 或 invalid。只补译名，保留 Spider 词条状态。成功项可加入本任务独占且仍在使用的原术语表，已存在的本地译法不覆盖。
 - `POST /term-check` 传 `{extractionRevision,segmentId,version,draft}`。draft 为当前草稿，省略或 null 时核对 Spider 已保存译文。服务端核对原文位置，调用段落术语检查，返回 `{matches:[{termId,sourceTerm,targetTerm,result}]}`，result 为 found、not_found、missing_translation。不保存草稿、不修改同步记录。
 
+### 交付核对
+
+`GET /completion` 每次调用 Spider 的 completion，返回 `{checkedAt,localCompleted,localTotal,unsynced,pendingReceipt,complete,issues}`。前两项计数按本地进度口径，unsynced 按保存内容与同步基准不同或有未处理冲突的分段去重，pendingReceipt 为待核对批次的段数。complete 和 issues 反映远端检查原值，issues 仅作文本展示。远端完成不代表本地新稿已提交。结果标明检查时间，超过一分钟或发生修改需复查，失败不沿用旧的完成结论。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。

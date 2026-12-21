@@ -6,4 +6,5 @@
   <data name="Locked" xml:space="preserve"><value>请先保存工作台草稿并等待运行结束，再提交修改。</value></data>
   <data name="Body" xml:space="preserve"><value>正文回写</value></data>
   <data name="Titles" xml:space="preserve"><value>作品与标题</value></data>
+  <data name="Completion" xml:space="preserve"><value>交付核对</value></data>
 </root>

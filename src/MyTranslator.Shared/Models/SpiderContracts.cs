@@ -25,3 +25,6 @@ public sealed record SpiderSubmit(int ExtractionRevision, SpiderSelection[] Item
 public sealed record SpiderField(string Name, string Source, string? Translation);
 public sealed record SpiderTitle(string Kind, string Key, string Version, SpiderField[] Fields);
 public sealed record SpiderTitleUpdate(string Kind, string Key, string Version, string[] Translations);
+
+public sealed record SpiderCompletion(DateTimeOffset CheckedAt, int LocalCompleted, int LocalTotal, int Unsynced,
+    int PendingReceipt, bool Complete, string[] Issues);

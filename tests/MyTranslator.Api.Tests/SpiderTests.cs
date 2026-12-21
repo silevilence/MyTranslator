@@ -31,6 +31,7 @@ public sealed partial class SpiderTests
                     progress = new { total = 6, completed = 2, failed = 1 } } } });
             if (path == $"{Tasks}/{id}/materials") return Json(Materials());
             if (path == $"{Tasks}/{id}/terms") return Json(new { terms = Terms });
+            if (path == $"{Tasks}/{id}/completion") return Json(new { complete = Issues.Length == 0, issues = Issues });
             if (path == $"{Tasks}/{id}/term-translations")
                 return SaveTerms(await request.Content!.ReadFromJsonAsync<JsonElement>(ct));
             if (path == $"{Tasks}/{id}/term-check")

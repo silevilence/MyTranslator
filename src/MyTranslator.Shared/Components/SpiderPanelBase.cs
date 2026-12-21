@@ -27,6 +27,7 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
     [Inject] private ApiErrorMessageProvider Errors { get; set; } = null!;
 
     private readonly CancellationTokenSource _lifetime = new();
+    protected CancellationToken Lifetime => _lifetime.Token;
     protected bool Busy { get; private set; }
     protected string? Error { get; private set; }
 
