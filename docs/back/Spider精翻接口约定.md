@@ -30,7 +30,7 @@
 
 以下相对路径均以 `/api/tasks/{id}/spider` 为前缀。
 
-- `GET /changes` 只读本地状态，返回 `{extractionRevision,items,results}`。items 为已保存、非空且与最后同步译文不同的分段，含 segmentId、version、chapter、chapterId、paragraphIndex、order、translatedText（还原后的 Markdown）、status。status 为 ready 或最近的逐项结果，跳过段和未保存草稿不会提交。
+- `GET /changes` 只读本地状态，返回 `{extractionRevision,items,results,pending}`。items 为已保存、非空且与最后同步译文不同或冲突待核对的分段，含 segmentId、version、chapter、chapterId、chapterOrder（本地章节次序，从 1 开始）、paragraphIndex、order、translatedText（还原后的 Markdown）、status。status 为 ready 或最近的逐项结果，跳过段和未保存草稿不会提交。
 - `POST /segments` 传 `{extractionRevision,items:[{segmentId,version}]}`，每批 1–100 个不同分段。服务端从任务映射取得原文位置与远端版本，重新校验本地版本、占位符并还原标记，按批生成 requestId。返回更新的 changes，results 按输入顺序报告 segmentId、order、status（saved、conflict、missing 或 invalid）。仅逐段回读原文和译文相符后更新同步记录。回写不改变确认状态，不等同于整书交付。
 
 ### 回执恢复与冲突

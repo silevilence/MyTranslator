@@ -74,7 +74,7 @@
                                          Disabled="@(Blocked || context.Status is not ("ready" or "invalid") || !_selected.Contains(context.SegmentId) && _selected.Count >= 100)"
                                          ValueChanged="value => Toggle(context.SegmentId, value)" />
                         </MudTd>
-                        <MudTd>@L["Location", context.Chapter, context.ParagraphIndex + 1]</MudTd>
+                        <MudTd>@L["Location", context.ChapterOrder, context.Chapter, context.ParagraphIndex + 1]</MudTd>
                         <MudTd>
                             <span class="preview mt-mono">@context.TranslatedText</span>
                             @if (context.Status == "conflict")
@@ -151,7 +151,19 @@
         var items = _changes.Items.Where(i => _selected.Contains(i.SegmentId))
             .Select(i => new SpiderSelection(i.SegmentId, i.Version)).ToArray();
         if (!await ConfirmAsync(L["Submit"], L["Confirm", items.Length])) return;
-        _changes = await SendAsync<SpiderChanges>("segments", new SpiderSubmit(_changes.ExtractionRevision, items));
+        try
+        {
+            _changes = await SendAsync<SpiderChanges>("segments", new SpiderSubmit(_changes.ExtractionRevision, items));
+        }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException && !Lifetime.IsCancellationRequested)
+        {
+            // 只查询本地是否存在回执待核对的批次，不自动重发。
+            var current = await SendAsync<SpiderChanges>("changes");
+            if (current.Pending is null) throw;
+            _changes = current;
+            _selected.Clear();
+            return;
+        }
         _selected.Clear();
         var saved = _changes.Results.Count(r => r.Status == "saved");
         Snackbar.Add(L["Receipt", saved, items.Length], saved == items.Length ? Severity.Success : Severity.Info);

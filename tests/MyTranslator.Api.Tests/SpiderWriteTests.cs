@@ -106,6 +106,7 @@ public sealed partial class SpiderTests
         var table = await Edit(client, id, rows[3], rows[3].GetProperty("sourceText").GetString()!.Replace("桜", "樱花"));
         var changes = await client.GetFromJsonAsync<JsonElement>(prefix + "/changes");
         Assert.Equal(3, changes.GetProperty("items").GetArrayLength());
+        Assert.Equal([1, 2, 2], changes.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("chapterOrder").GetInt32()));
         const string expected = "| 植物 | 花 |\n| --- | --- |\n| 木 | 樱花 |";
         Assert.Equal(expected, changes.GetProperty("items")[2].GetProperty("translatedText").GetString());
         var sent = await Post(client, prefix + "/segments", new { extractionRevision = 1, items = new[] { snow, table } });

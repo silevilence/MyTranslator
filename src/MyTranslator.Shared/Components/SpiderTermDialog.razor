@@ -2,46 +2,50 @@
 @inject IStringLocalizer<SpiderTermDialog> L
 @inject ISnackbar Snackbar
 
-<MudDialog OnKeyDown="KeyAsync">
+<MudDialog>
     <DialogContent>
-        <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
-        <MudText Typo="Typo.body2">@L["Help"]</MudText>
-        @if (Error is not null)
-        {
-            <ErrorBanner Message="@Error" OnRetry="SaveAsync" />
-        }
-        <MudTable T="SpiderTerm" Items="Terms" Dense="true" Virtualize="true" FixedHeader="true" Height="320px">
-            <HeaderContent>
-                <MudTh>@L["Source"]</MudTh>
-                <MudTh>@L["Target"]</MudTh>
-                <MudTh>@L["Status"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd>@context.SourceTerm</MudTd>
-                <MudTd>
-                    <MudTextField T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
-                                  Disabled="@(Busy || _results.GetValueOrDefault(context.Id) is "saved" or "missing" or "conflict")"
-                                  Value="@_drafts.GetValueOrDefault(context.Id)" ValueChanged="value => Edit(context.Id, value)" />
-                </MudTd>
-                <MudTd>
-                    @if (_results.TryGetValue(context.Id, out var status))
-                    {
-                        <MudChip T="string" Size="Size.Small" Icon="@(status == "saved" ? Icons.Material.Filled.Done : Icons.Material.Filled.Info)"
-                                 Color="@(status == "saved" ? Color.Success : Color.Info)">@L[status]</MudChip>
-                    }
-                </MudTd>
-            </RowTemplate>
-        </MudTable>
+        <div @onkeydown="KeyAsync">
+            <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
+            <MudText Typo="Typo.body2">@L["Help"]</MudText>
+            @if (Error is not null)
+            {
+                <ErrorBanner Message="@Error" OnRetry="SaveAsync" />
+            }
+            <MudTable T="SpiderTerm" Items="Terms" Dense="true" Virtualize="true" FixedHeader="true" Height="320px">
+                <HeaderContent>
+                    <MudTh>@L["Source"]</MudTh>
+                    <MudTh>@L["Target"]</MudTh>
+                    <MudTh>@L["Status"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.SourceTerm</MudTd>
+                    <MudTd>
+                        <MudTextField T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
+                                      Disabled="@(Busy || _results.GetValueOrDefault(context.Id) is "saved" or "missing" or "conflict")"
+                                      Value="@_drafts.GetValueOrDefault(context.Id)" ValueChanged="value => Edit(context.Id, value)" />
+                    </MudTd>
+                    <MudTd>
+                        @if (_results.TryGetValue(context.Id, out var status))
+                        {
+                            <MudChip T="string" Size="Size.Small" Icon="@(status == "saved" ? Icons.Material.Filled.Done : Icons.Material.Filled.Info)"
+                                     Color="@(status == "saved" ? Color.Success : Color.Info)">@L[status]</MudChip>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Close"]</MudButton>
-        <MudButton OnClick="SaveAsync" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Busy || !Pending.Any())">
-            @if (Busy)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
-            }
-            @L["Submit", Pending.Count()]
-        </MudButton>
+        <div @onkeydown="KeyAsync">
+            <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Close"]</MudButton>
+            <MudButton OnClick="SaveAsync" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Busy || !Pending.Any())">
+                @if (Busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                }
+                @L["Submit", Pending.Count()]
+            </MudButton>
+        </div>
     </DialogActions>
 </MudDialog>
 

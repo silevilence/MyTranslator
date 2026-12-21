@@ -16,7 +16,7 @@
   <data name="Text" xml:space="preserve"><value>回写内容</value></data>
   <data name="Status" xml:space="preserve"><value>同步状态</value></data>
   <data name="Choose" xml:space="preserve"><value>选择分段 {0}</value></data>
-  <data name="Location" xml:space="preserve"><value>{0} · 第 {1} 段</value></data>
+  <data name="Location" xml:space="preserve"><value>第 {0} 章 {1} · 第 {2} 段</value></data>
   <data name="Confirm" xml:space="preserve"><value>将把所选 {0} 段写入 Spider 精翻任务，替换这些段落的现有译文。</value></data>
   <data name="ready" xml:space="preserve"><value>待回写</value></data>
   <data name="saved" xml:space="preserve"><value>已保存</value></data>

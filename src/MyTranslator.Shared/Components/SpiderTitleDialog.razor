@@ -1,50 +1,54 @@
 @inherits SpiderEditBase
 @inject IStringLocalizer<SpiderTitleDialog> L
 
-<MudDialog OnKeyDown="KeyAsync">
+<MudDialog>
     <DialogContent>
-        <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
-        <MudStack Spacing="2">
-            @if (Error is not null)
-            {
-                <ErrorBanner Message="@Error" OnRetry="RefreshAsync" RetryText="@L["Read"]" />
-            }
-            @if (_moved)
-            {
-                <MudAlert Severity="Severity.Info" Dense="true">@L["Moved"]</MudAlert>
-            }
-            @for (var i = 0; i < _current.Fields.Length; i++)
-            {
-                var index = i;
-                var field = _current.Fields[index];
-                <MudGrid Spacing="2">
-                    <MudItem xs="6">
-                        <MudText Typo="Typo.caption">@L[field.Name]</MudText>
-                        <MudText Typo="Typo.body2">@field.Source</MudText>
-                        @if (!string.IsNullOrWhiteSpace(field.Translation))
-                        {
-                            <MudText Typo="Typo.body2">@L["Remote", field.Translation]</MudText>
-                        }
-                    </MudItem>
-                    <MudItem xs="6">
-                        <MudTextField T="string" Variant="Variant.Outlined" Label="@L["Translation", L[field.Name]]"
-                                      Immediate="true" @bind-Value="_values[index]" Disabled="Busy" Lines="@(field.Name == "description" ? 4 : 1)"
-                                      Error="@(_showMissing && string.IsNullOrWhiteSpace(_values[index]))" ErrorText="@L["Required"]" />
-                    </MudItem>
-                </MudGrid>
-            }
-        </MudStack>
+        <div @onkeydown="KeyAsync">
+            <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
+            <MudStack Spacing="2">
+                @if (Error is not null)
+                {
+                    <ErrorBanner Message="@Error" OnRetry="RefreshAsync" RetryText="@L["Read"]" />
+                }
+                @if (_moved)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">@L["Moved"]</MudAlert>
+                }
+                @for (var i = 0; i < _current.Fields.Length; i++)
+                {
+                    var index = i;
+                    var field = _current.Fields[index];
+                    <MudGrid Spacing="2">
+                        <MudItem xs="6">
+                            <MudText Typo="Typo.caption">@L[field.Name]</MudText>
+                            <MudText Typo="Typo.body2">@field.Source</MudText>
+                            @if (!string.IsNullOrWhiteSpace(field.Translation))
+                            {
+                                <MudText Typo="Typo.body2">@L["Remote", field.Translation]</MudText>
+                            }
+                        </MudItem>
+                        <MudItem xs="6">
+                            <MudTextField T="string" Variant="Variant.Outlined" Label="@L["Translation", L[field.Name]]"
+                                          Immediate="true" @bind-Value="_values[index]" Disabled="Busy" Lines="@(field.Name == "description" ? 4 : 1)"
+                                          Error="@(_showMissing && string.IsNullOrWhiteSpace(_values[index]))" ErrorText="@L["Required"]" />
+                        </MudItem>
+                    </MudGrid>
+                }
+            </MudStack>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Cancel"]</MudButton>
-        <MudButton OnClick="RefreshAsync" Disabled="Busy">@L["Read"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(Busy || !Dirty || _moved)">
-            @if (Busy)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
-            }
-            @L["Submit"]
-        </MudButton>
+        <div @onkeydown="KeyAsync">
+            <MudButton OnClick="CancelAsync" Disabled="Busy">@L["Cancel"]</MudButton>
+            <MudButton OnClick="RefreshAsync" Disabled="Busy">@L["Read"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(Busy || !Dirty || _moved)">
+                @if (Busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                }
+                @L["Submit"]
+            </MudButton>
+        </div>
     </DialogActions>
 </MudDialog>
 

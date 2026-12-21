@@ -14,7 +14,7 @@ public sealed record SpiderTermCheck(int ExtractionRevision, Guid SegmentId, int
 public sealed record SpiderMatch(string TermId, string SourceTerm, string? TargetTerm, string Result);
 public sealed record SpiderMatches(SpiderMatch[] Matches);
 
-public sealed record SpiderChange(Guid SegmentId, int Version, string Chapter, string ChapterId, int ParagraphIndex,
+public sealed record SpiderChange(Guid SegmentId, int Version, string Chapter, string ChapterId, int ChapterOrder, int ParagraphIndex,
     int Order, string TranslatedText, string Status, string? RemoteText, string? RemoteVersion);
 public sealed record SpiderResult(Guid SegmentId, int Order, string Status);
 public sealed record SpiderPending(Guid RequestId, int Count);

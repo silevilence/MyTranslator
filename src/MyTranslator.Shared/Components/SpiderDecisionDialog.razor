@@ -1,34 +1,38 @@
 @inherits SpiderEditBase
 @inject IStringLocalizer<SpiderDecisionDialog> L
 
-<MudDialog OnKeyDown="KeyAsync">
+<MudDialog>
     <DialogContent>
-        <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
-        <MudStack Spacing="3">
-            <MudText Typo="Typo.body2">@Item.Suggestion</MudText>
-            @if (Error is not null)
-            {
-                <ErrorBanner Message="@Error" OnRetry="RefreshAsync" RetryText="@L["Refresh"]" />
-            }
-            <MudText Typo="Typo.body2">@L["Previous", L[_current.Resolution], _current.ResolutionNote ?? ""]</MudText>
-            <MudSelect T="string" @bind-Value="_resolution" Disabled="Busy" Label="@L["Result"]" Variant="Variant.Outlined">
-                @foreach (var code in Options)
+        <div @onkeydown="KeyAsync">
+            <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeLeaveAsync" />
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.body2">@Item.Suggestion</MudText>
+                @if (Error is not null)
                 {
-                    <MudSelectItem Value="@(code)">@L[code]</MudSelectItem>
+                    <ErrorBanner Message="@Error" OnRetry="RefreshAsync" RetryText="@L["Refresh"]" />
                 }
-            </MudSelect>
-            <MudTextField T="string" Label="@L["Note"]" @bind-Value="_note" Immediate="true" Lines="3" Disabled="Busy" Variant="Variant.Outlined" />
-        </MudStack>
+                <MudText Typo="Typo.body2">@L["Previous", L[_current.Resolution], _current.ResolutionNote ?? ""]</MudText>
+                <MudSelect T="string" @bind-Value="_resolution" Disabled="Busy" Label="@L["Result"]" Variant="Variant.Outlined">
+                    @foreach (var code in Options)
+                    {
+                        <MudSelectItem Value="@(code)">@L[code]</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" Label="@L["Note"]" @bind-Value="_note" Immediate="true" Lines="3" Disabled="Busy" Variant="Variant.Outlined" />
+            </MudStack>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton Disabled="Busy" OnClick="CancelAsync">@L["Cancel"]</MudButton>
-        <MudButton Disabled="@(Busy || !Dirty)" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">
-            @if (Busy)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
-            }
-            @L["Submit"]
-        </MudButton>
+        <div @onkeydown="KeyAsync">
+            <MudButton Disabled="Busy" OnClick="CancelAsync">@L["Cancel"]</MudButton>
+            <MudButton Disabled="@(Busy || !Dirty)" Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">
+                @if (Busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                }
+                @L["Submit"]
+            </MudButton>
+        </div>
     </DialogActions>
 </MudDialog>
 

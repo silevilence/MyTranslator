@@ -55,10 +55,11 @@ internal sealed partial class SpiderService
 
     private static SpiderChanges Changes(BookState state, TranslationTask task)
     {
+        var chapters = state.Chapters.Select((c, i) => (c.ChapterId, Order: i + 1)).ToDictionary(c => c.ChapterId, c => c.Order);
         var items = state.Rows(task).Values.Where(Changed).Select(row =>
         {
             return new SpiderChange(row.Segment.Id, row.Segment.Version, row.Chapter.Title, row.Chapter.ChapterId,
-                row.Paragraph.Remote.ParagraphIndex, row.Segment.Order, Render(row.Segment),
+                chapters[row.Chapter.ChapterId], row.Paragraph.Remote.ParagraphIndex, row.Segment.Order, Render(row.Segment),
                 row.Paragraph.Issue ?? "ready", row.Paragraph.Observed?.TranslatedText, row.Paragraph.Observed?.Version);
         }).ToArray();
         return new(task.ExtractionRevision, items, state.Results, state.Pending is { } batch

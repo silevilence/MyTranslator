@@ -20,9 +20,12 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
         var dialog = await Dialogs.ShowAsync<ConfirmDialog>(title, new MudBlazor.DialogParameters<ConfirmDialog>
         {
             { x => x.Title, title }, { x => x.Message, message }
-        }, new MudBlazor.DialogOptions { CloseOnEscapeKey = true, BackdropClick = false });
-        return await dialog.Result is { Canceled: false } && !_lifetime.IsCancellationRequested && !Disabled;
+        }, new MudBlazor.DialogOptions { NoHeader = true, CloseOnEscapeKey = true, BackdropClick = false });
+        return IsConfirmed(await dialog.Result) && !Lifetime.IsCancellationRequested && !Disabled;
     }
+
+    // 共享确认框的取消按钮返回 Ok(false)，只有明确的 true 才能执行操作。
+    internal static bool IsConfirmed(MudBlazor.DialogResult? result) => result is { Canceled: false, Data: true };
 
     [Inject] private WorkbenchClient Client { get; set; } = null!;
     [Inject] private ApiErrorMessageProvider Errors { get; set; } = null!;
