@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Description" xml:space="preserve"><value>这里只列出有改动的已保存译文，每次最多回写 100 段。同步不改变本地确认状态。</value></data>
+  <data name="Receipt" xml:space="preserve"><value>上次回写已保存 {0} / {1} 段</value></data>
+  <data name="Result" xml:space="preserve"><value>第 {0} 段 · {1}</value></data>
+  <data name="Empty" xml:space="preserve"><value>没有需要回写的正文。</value></data>
+  <data name="Refresh" xml:space="preserve"><value>刷新预览</value></data>
+  <data name="Select" xml:space="preserve"><value>选取前 100 条待回写译文</value></data>
+  <data name="Clear" xml:space="preserve"><value>清除选择</value></data>
+  <data name="Count" xml:space="preserve"><value>已选 {0} / {1} 段</value></data>
+  <data name="Submit" xml:space="preserve"><value>回写选中译文</value></data>
+  <data name="Order" xml:space="preserve"><value>分段</value></data>
+  <data name="Chapter" xml:space="preserve"><value>章节位置</value></data>
+  <data name="Text" xml:space="preserve"><value>回写内容</value></data>
+  <data name="Status" xml:space="preserve"><value>同步状态</value></data>
+  <data name="Choose" xml:space="preserve"><value>选择分段 {0}</value></data>
+  <data name="Location" xml:space="preserve"><value>{0} · 第 {1} 段</value></data>
+  <data name="Confirm" xml:space="preserve"><value>将把所选 {0} 段写入 Spider 精翻任务，替换这些段落的现有译文。</value></data>
+  <data name="ready" xml:space="preserve"><value>待回写</value></data>
+  <data name="saved" xml:space="preserve"><value>已保存</value></data>
+  <data name="missing" xml:space="preserve"><value>段落不存在</value></data>
+  <data name="conflict" xml:space="preserve"><value>需要核对</value></data>
+  <data name="invalid" xml:space="preserve"><value>内容无效</value></data>
+</root>

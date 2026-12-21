@@ -5,6 +5,9 @@
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Locked"]</MudAlert>
 }
 <MudTabs MinimumTabWidth="88px" TabPanelsClass="pt-3">
+    <MudTabPanel Text="@L["Body"]" Icon="@Icons.Material.Filled.Sync">
+        <SpiderBody TaskId="Summary.TaskId" Disabled="Disabled" />
+    </MudTabPanel>
     <MudTabPanel Text="@L["Terms"]" Icon="@Icons.Material.Filled.Book">
         <SpiderTerms TaskId="Summary.TaskId" />
     </MudTabPanel>

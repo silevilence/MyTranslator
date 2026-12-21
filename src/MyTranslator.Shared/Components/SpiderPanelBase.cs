@@ -9,6 +9,20 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
     /// <summary>当前本地任务。</summary>
     [Parameter, EditorRequired] public Guid TaskId { get; set; }
 
+    /// <summary>父工作台有未保存内容或活动运行时禁止提交。</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    [Inject] private MudBlazor.IDialogService Dialogs { get; set; } = null!;
+
+    protected async Task<bool> ConfirmAsync(string title, string message)
+    {
+        var dialog = await Dialogs.ShowAsync<ConfirmDialog>(title, new MudBlazor.DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, title }, { x => x.Message, message }
+        });
+        return await dialog.Result is { Canceled: false } && !_lifetime.IsCancellationRequested && !Disabled;
+    }
+
     [Inject] private WorkbenchClient Client { get; set; } = null!;
     [Inject] private ApiErrorMessageProvider Errors { get; set; } = null!;
 

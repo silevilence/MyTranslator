@@ -4,4 +4,5 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Terms" xml:space="preserve"><value>任务术语</value></data>
   <data name="Locked" xml:space="preserve"><value>请先保存工作台草稿并等待运行结束，再提交修改。</value></data>
+  <data name="Body" xml:space="preserve"><value>正文回写</value></data>
 </root>

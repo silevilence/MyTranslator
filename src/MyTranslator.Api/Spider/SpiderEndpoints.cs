@@ -1,3 +1,5 @@
+using MyTranslator.Contracts;
+
 namespace MyTranslator.Api.Spider;
 
 internal static class SpiderEndpoints
@@ -10,6 +12,10 @@ internal static class SpiderEndpoints
             service.ImportAsync(request, ct)).WithTags("Spider");
 
         var tasks = app.MapGroup("/api/tasks/{taskId:guid}/spider").WithTags("Spider");
+        tasks.MapGet("/changes", (Guid taskId, SpiderService service, CancellationToken ct) =>
+            service.ChangesAsync(taskId, ct));
+        tasks.MapPost("/segments", (Guid taskId, SpiderSubmit request, SpiderService service, CancellationToken ct) =>
+            service.SubmitAsync(taskId, request, ct));
         tasks.MapGet("/terms", (Guid taskId, SpiderService service, CancellationToken ct) =>
             service.TermsAsync(taskId, ct));
         tasks.MapPost("/credentials", (Guid taskId, CredentialRequest request, SpiderService service, CancellationToken ct) =>

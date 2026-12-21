@@ -1,0 +1,116 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderBody> L
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="2">
+    <MudText Typo="Typo.body2">@L["Description"]</MudText>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        @if (Busy && _changes is null)
+        {
+            <MudSkeleton Height="160px" />
+        }
+        @if (_changes is { } changes)
+        {
+            @if (changes.Results.Length > 0)
+            {
+                <MudExpansionPanels Dense="true">
+                    <MudExpansionPanel Text="@L["Receipt", changes.Results.Count(r => r.Status == "saved"), changes.Results.Length]">
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                            @foreach (var row in changes.Results)
+                            {
+                                <MudChip T="string" Size="Size.Small" Icon="@(row.Status == "saved" ? Icons.Material.Filled.Done : Icons.Material.Filled.Info)"
+                                         Color="@(row.Status == "saved" ? Color.Success : Color.Info)">
+                                    @L["Result", row.Order, L[row.Status]]
+                                </MudChip>
+                            }
+                        </MudStack>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            }
+            @if (changes.Items.Length == 0)
+            {
+                <EmptyState Title="@L["Empty"]" ActionText="@L["Refresh"]" OnAction="LoadAsync" />
+            }
+            else
+            {
+                <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1" Class="my-2">
+                    <MudButton Disabled="Busy" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+                    <MudButton Disabled="Busy" OnClick="SelectBatch">@L["Select"]</MudButton>
+                    <MudButton Disabled="@(Busy || _selected.Count == 0)" OnClick="@(() => _selected.Clear())">@L["Clear"]</MudButton>
+                    <MudSpacer />
+                    <MudText Typo="Typo.body2">@L["Count", _selected.Count, changes.Items.Length]</MudText>
+                    <MudButton Disabled="@(Busy || Disabled || _selected.Count == 0)" Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync">
+                        @if (Busy)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                        }
+                        @L["Submit"]
+                    </MudButton>
+                </MudStack>
+                <MudTable T="SpiderChange" Dense="true" Items="changes.Items" Virtualize="true" FixedHeader="true" Height="300px">
+                    <HeaderContent>
+                        <MudTh>@L["Order"]</MudTh>
+                        <MudTh>@L["Chapter"]</MudTh>
+                        <MudTh>@L["Text"]</MudTh>
+                        <MudTh>@L["Status"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>
+                            <MudCheckBox T="bool" Dense="true" Value="_selected.Contains(context.SegmentId)"
+                                         Label="@context.Order.ToString()" aria-label="@L["Choose", context.Order]"
+                                         Disabled="@(Busy || !_selected.Contains(context.SegmentId) && _selected.Count >= 100)"
+                                         ValueChanged="value => Toggle(context.SegmentId, value)" />
+                        </MudTd>
+                        <MudTd>@L["Location", context.Chapter, context.ParagraphIndex + 1]</MudTd>
+                        <MudTd><span class="preview mt-mono">@context.TranslatedText</span></MudTd>
+                        <MudTd>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Info">@L[context.Status]</MudChip>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        }
+    </div>
+</MudStack>
+
+@code {
+    private SpiderChanges? _changes;
+    private readonly HashSet<Guid> _selected = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        _changes = await SendAsync<SpiderChanges>("changes");
+        _selected.Clear();
+    });
+
+    private void Toggle(Guid id, bool value)
+    {
+        if (!value) _selected.Remove(id);
+        else if (_selected.Count < 100) _selected.Add(id);
+    }
+
+    private void SelectBatch()
+    {
+        _selected.Clear();
+        foreach (var item in _changes!.Items.Where(i => i.Status == "ready").Take(100))
+            _selected.Add(item.SegmentId);
+    }
+
+    private Task SubmitAsync() => RunAsync(async () =>
+    {
+        if (_changes is null || Disabled || _selected.Count == 0) return;
+        var items = _changes.Items.Where(i => _selected.Contains(i.SegmentId))
+            .Select(i => new SpiderSelection(i.SegmentId, i.Version)).ToArray();
+        if (!await ConfirmAsync(L["Submit"], L["Confirm", items.Length])) return;
+        _changes = await SendAsync<SpiderChanges>("segments", new SpiderSubmit(_changes.ExtractionRevision, items));
+        _selected.Clear();
+        var saved = _changes.Results.Count(r => r.Status == "saved");
+        Snackbar.Add(L["Receipt", saved, items.Length], saved == items.Length ? Severity.Success : Severity.Info);
+    });
+}

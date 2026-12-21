@@ -24,6 +24,13 @@
 
 `GET /api/tasks/{id}/spider/terms` 返回已读取的任务词条数组，含 `id,sourceTerm,targetTerm,status,version,imported`。status 为 confirmed、pending 或 excluded。confirmed 且无译名为缺译名。imported 说明该词条是否曾带入本地表，后续手工编辑独立生效。
 
+### 正文回写
+
+以下相对路径均以 `/api/tasks/{id}/spider` 为前缀。
+
+- `GET /changes` 只读本地状态，返回 `{extractionRevision,items,results}`。items 为已保存、非空且与最后同步译文不同的分段，含 segmentId、version、chapter、chapterId、paragraphIndex、order、translatedText（还原后的 Markdown）、status。status 为 ready 或最近的逐项结果，跳过段和未保存草稿不会提交。
+- `POST /segments` 传 `{extractionRevision,items:[{segmentId,version}]}`，每批 1–100 个不同分段。服务端从任务映射取得原文位置与远端版本，重新校验本地版本、占位符并还原标记，按批生成 requestId。返回更新的 changes，results 按输入顺序报告 segmentId、order、status（saved、conflict、missing 或 invalid）。仅逐段回读原文和译文相符后更新同步记录。回写不改变确认状态，不等同于整书交付。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。
