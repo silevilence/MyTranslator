@@ -16,6 +16,7 @@ public sealed partial class SpiderTests
             new("range", "intro", [0, 2], "medium", "用词一致")
         ];
         public bool DropReview { get; set; }
+        public string? ConcurrentNote { get; set; }
 
         private async Task<HttpResponseMessage> ReviewsAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -34,10 +35,55 @@ public sealed partial class SpiderTests
             Reviews[index] = Reviews[index] with
             {
                 Resolution = input.GetProperty("resolution").GetString()!,
-                ResolutionNote = input.GetProperty("resolutionNote").GetString()
+                ResolutionNote = ConcurrentNote ?? input.GetProperty("resolutionNote").GetString()
             };
             return Json(new { ok = true });
         }
+    }
+
+    [Fact]
+    public async Task DecisionChecksTheNoteEvenIfAnotherEditorChoseTheSameResolution()
+    {
+        using var factory = new ApiFactory();
+        var server = new SpiderServer { ConcurrentNote = "另一端的说明" };
+        using var client = Client(factory, server);
+        var path = $"/api/tasks/{await ImportBook(client)}/spider/review-resolution";
+        var input = new { extractionRevision = 1, remoteId = "chapter", previous = "open", resolution = "resolved", note = " 本地说明 " };
+        await Error(await client.PostAsJsonAsync(path, input), 409, "spider_conflict");
+        Assert.Equal("另一端的说明", server.Reviews[0].ResolutionNote);
+        server.ConcurrentNote = null;
+        var saved = await Post(client, path, input with { remoteId = "range" });
+        Assert.Equal("本地说明", saved.GetProperty("resolutionNote").GetString());
+        var cleared = await Post(client, path, new
+        {
+            extractionRevision = 1, remoteId = "range", previous = "resolved", previousNote = "本地说明", resolution = "open", note = "  "
+        });
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("resolutionNote").ValueKind);
+    }
+
+    [Fact]
+    public async Task LostReviewReceiptStillMatchesOnceAfterSourceRevision()
+    {
+        using var factory = new ApiFactory("Development", null, translationProvider: new ReviewApiTests.ReviewTestChatClient());
+        var server = new SpiderServer { DropReview = true };
+        using var client = Client(factory, server);
+        var id = await ImportBook(client);
+        var task = $"/api/tasks/{id}";
+        var run = await Post(client, task + "/review-runs", new { extractionRevision = 1, sourceLanguage = "ja", targetLanguage = "zh-CN" });
+        await SpecializedTestApi.Wait(client, id, run.GetProperty("runId").GetGuid(), "review-runs");
+        var reviews = task + "/spider/reviews";
+        var localId = (await ListItems(client, reviews)).Single(r => r.GetProperty("localId").ValueKind == JsonValueKind.String)
+            .GetProperty("localId").GetGuid();
+        await Error(await client.PostAsJsonAsync(reviews, new { extractionRevision = 1, localId }), 502, "spider_unavailable");
+        var source = task + "/spider/source";
+        server.Chapters[0] = server.Chapters[0] with { Title = "新章名" };
+        await Post(client, source, SourceRequest(await client.GetFromJsonAsync<JsonElement>(source), "revise"));
+        var display = await ListItems(client, reviews);
+        Assert.Equal(3, display.Length);
+        var linked = display.Single(r => r.GetProperty("remoteId").GetString() == server.Reviews.Last().Id);
+        Assert.Equal(localId, linked.GetProperty("localId").GetGuid());
+        Assert.True(linked.GetProperty("stale").GetBoolean());
+        Assert.Equal(3, server.Reviews.Count);
     }
 
     [Fact]

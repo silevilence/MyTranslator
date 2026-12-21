@@ -55,8 +55,8 @@
 ### 审核意见
 
 - `GET /reviews` 实时读取 Spider 意见并与当前工作台审核意见对照，按远端 ID 合并。每项含 localId、remoteId（未关联一侧为空）、chapterId、chapter、paragraphIndices（空数组表示整章）、severity、suggestion、replacementText、resolution、resolutionNote、localDecision、stale。来源按 localId 和 remoteId 区分。外部处理结果展示在同步面板，独立于工作台的个人处理标记，不篡改 AI 意见快照。
-- `POST /reviews` 传 `{extractionRevision,localId}`，仅提交未过期、本地与远端原译文一致的分段意见。把问题和建议合为 suggestion。登记待核对的提交，回执不明先从远端核对章节、段落、严重度和内容，不自动重发。返回关联后的意见。
-- `POST /review-resolution` 传 `{extractionRevision,remoteId,previous,previousNote,resolution,note}`。previous 与 previousNote 为上次看到的处理结果与说明，变化返回 409 `spider_conflict`。resolution 支持 open、accepted、partially_accepted、rejected、resolved、ignored。实际结果以回读为准。Spider 没有提供审核意见的原子版本条件，核对与写入间仍可能发生并发修改。不得修改任何分段译文或确认状态。
+- `POST /reviews` 传 `{extractionRevision,localId}`，仅提交未过期、本地与远端原译文一致的分段意见。把问题和建议合为 suggestion。登记待核对的提交，回执不明先从远端核对章节、段落、严重度和内容，不自动重发。原文修订后仍按提交时的位置核对，已过期的本地意见只关联、不再提交。返回关联后的意见。
+- `POST /review-resolution` 传 `{extractionRevision,remoteId,previous,previousNote,resolution,note}`。previous 与 previousNote 为上次看到的处理结果与说明，变化返回 409 `spider_conflict`。resolution 支持 open、accepted、partially_accepted、rejected、resolved、ignored。说明按 Spider 规则去除首尾空白，空白说明记为 null。回读的处理结果或说明与提交值不符时返回 409 `spider_conflict`。Spider 没有提供审核意见的原子版本条件，核对与写入间仍可能发生并发修改。不得修改任何分段译文或确认状态。
 
 旧译发生修改会使本地意见快照过期，已提交的远端意见仍可根据实际修改结果处理。状态为 superseded 的远端意见只能查看。原文多次修订不得自动解除仍未裁决的译文冲突。
 

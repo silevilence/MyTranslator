@@ -61,29 +61,30 @@ internal sealed partial class SpiderService
             var row = rows[comment.SegmentId];
             var stale = SegmentHistory.ChangedSince(row.Segment, item.SegmentVersion, item.TargetText)
                 || row.Paragraph.LastTarget != row.Segment.TargetText || row.Paragraph.Issue is not null;
-            var local = LocalView(comment, row, stale);
+            AddView(LocalView(comment, row, stale));
+        }
+        foreach (var expired in state.ExpiredReviews) AddView(expired);
+        return [.. views, .. remote.Values];
+
+        void AddView(SpiderReview local)
+        {
+            var localId = local.LocalId!.Value;
             // 新增意见没有幂等键。仅匹配在本次提交之后出现的、位置与内容都相同的意见。
-            if (state.Publishing.TryGetValue(comment.Id, out var previous))
+            // 修订归档的意见仍保留原位置，不能按新段落序号重新关联。
+            if (state.Publishing.TryGetValue(localId, out var previous))
             {
                 var matches = remote.Values.Where(r => SameReview(local, r) && !previous.Contains(r.RemoteId)).Take(2).ToList();
                 if (matches.Count > 1) local = local with { Stale = true };
                 if (matches.Count == 1)
                 {
-                    state.Published[comment.Id] = matches[0].RemoteId!;
-                    state.Publishing.Remove(comment.Id);
+                    state.Published[localId] = matches[0].RemoteId!;
+                    state.Publishing.Remove(localId);
                 }
             }
-            if (state.Published.TryGetValue(comment.Id, out var remoteId) && remote.Remove(remoteId, out var linked))
-                views.Add(linked with { LocalId = comment.Id, LocalDecision = local.LocalDecision, Stale = linked.Stale || stale });
+            if (state.Published.TryGetValue(localId, out var remoteId) && remote.Remove(remoteId, out var linked))
+                views.Add(linked with { LocalId = localId, LocalDecision = local.LocalDecision, Stale = linked.Stale || local.Stale });
             else views.Add(local);
         }
-        foreach (var expired in state.ExpiredReviews)
-        {
-            if (state.Published.TryGetValue(expired.LocalId!.Value, out var id) && remote.Remove(id, out var linked))
-                views.Add(linked with { LocalId = expired.LocalId, LocalDecision = expired.LocalDecision, Stale = true });
-            else views.Add(expired);
-        }
-        return [.. views, .. remote.Values];
     }
 
     private static bool SameReview(SpiderReview local, SpiderReview remote) =>
@@ -148,11 +149,13 @@ internal sealed partial class SpiderService
         var review = await ReadAsync();
         if (review.Resolution == "superseded" || review.Resolution != request.Previous || review.ResolutionNote != request.PreviousNote)
             throw new SpiderException("spider_conflict", 409);
+        var resolutionNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var receipt = await client.RequestAsync<ReviewReceipt>(binding, "/reviews/" + Uri.EscapeDataString(request.RemoteId),
-            ct, new { request.Resolution, resolutionNote = request.Note }, HttpMethod.Put);
+            ct, new { request.Resolution, resolutionNote }, HttpMethod.Put);
         if (!receipt.Ok) throw new SpiderException("spider_invalid_response", 502);
         var updated = await ReadAsync();
-        if (updated.Resolution != request.Resolution) throw new SpiderException("spider_conflict", 409);
+        if (updated.Resolution != request.Resolution || updated.ResolutionNote != resolutionNote)
+            throw new SpiderException("spider_conflict", 409);
         return updated;
     }
 }
