@@ -1,0 +1,56 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderTerms> L
+
+<MudStack Spacing="2">
+    <MudText Typo="Typo.body2">@L["Description"]</MudText>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        @if (Busy)
+        {
+            <MudSkeleton Height="96px" />
+        }
+        else if (_terms is { Length: 0 })
+        {
+            <EmptyState Title="@L["Empty"]" ActionText="@L["Reload"]" OnAction="LoadAsync" />
+        }
+        else if (_terms is not null)
+        {
+            <MudTable T="SpiderTerm" Items="_terms" Dense="true" Virtualize="true" FixedHeader="true" Height="280px">
+                <HeaderContent>
+                    <MudTh>@L["Source"]</MudTh>
+                    <MudTh>@L["Target"]</MudTh>
+                    <MudTh>@L["Status"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.SourceTerm</MudTd>
+                    <MudTd>@context.TargetTerm</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Icon="@(context.Imported ? Icons.Material.Filled.Book : Icons.Material.Filled.Info)"
+                                 Color="@(context.Imported ? Color.Info : Color.Default)">
+                            @L[Status(context)]
+                        </MudChip>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </div>
+</MudStack>
+
+@code {
+    private SpiderTerm[]? _terms;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private Task LoadAsync() => RunAsync(async () => _terms = await SendAsync<SpiderTerm[]>("terms"));
+
+    private static string Status(SpiderTerm term) => term.Status switch
+    {
+        "excluded" => "Excluded",
+        "pending" => "Pending",
+        _ when string.IsNullOrWhiteSpace(term.TargetTerm) => "Missing",
+        _ => term.Imported ? "Imported" : "Skipped"
+    };
+}

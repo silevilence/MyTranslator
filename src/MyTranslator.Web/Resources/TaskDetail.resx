@@ -171,4 +171,5 @@
   <data name="SeeRun" xml:space="preserve"><value>查看当前运行</value></data>
   <data name="ReturnChecks" xml:space="preserve"><value>返回核对</value></data>
   <data name="Anyway" xml:space="preserve"><value>仍然下载</value></data>
+  <data name="Spider" xml:space="preserve"><value>Spider 同步</value></data>
 </root>

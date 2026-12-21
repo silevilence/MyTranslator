@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Description" xml:space="preserve"><value>导入快照中已确认且有译名的词条会带入本书的独立术语表。翻译使用「参考资料」中当前选定的表。</value></data>
+  <data name="Empty" xml:space="preserve"><value>这本书还没有任务术语。</value></data>
+  <data name="Reload" xml:space="preserve"><value>重新读取</value></data>
+  <data name="Source" xml:space="preserve"><value>原文术语</value></data>
+  <data name="Target" xml:space="preserve"><value>译名</value></data>
+  <data name="Status" xml:space="preserve"><value>术语状态</value></data>
+  <data name="Excluded" xml:space="preserve"><value>已排除</value></data>
+  <data name="Pending" xml:space="preserve"><value>待处理</value></data>
+  <data name="Missing" xml:space="preserve"><value>缺译名</value></data>
+  <data name="Imported" xml:space="preserve"><value>已带入</value></data>
+  <data name="Skipped" xml:space="preserve"><value>重名或超长，未带入</value></data>
+</root>

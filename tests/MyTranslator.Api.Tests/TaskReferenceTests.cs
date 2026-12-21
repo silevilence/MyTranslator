@@ -296,7 +296,7 @@ public sealed class TaskReferenceTests
         Assert.Equal(code, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
     }
 
-    private sealed class ReferenceHandler(string kind) : HttpMessageHandler
+    internal sealed class ReferenceHandler(string kind) : HttpMessageHandler
     {
         public ConcurrentQueue<JsonElement> Requests { get; } = new();
         public bool InvalidFirst { get; init; }

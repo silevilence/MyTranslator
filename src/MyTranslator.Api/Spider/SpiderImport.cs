@@ -36,6 +36,7 @@ internal sealed partial class SpiderService
         foreach (var chapter in materials.Chapters)
             state.Chapters.Add(NewChapter(chapter));
         SpiderLayout.Build(task, state);
+        await ImportGlossaryAsync(task, binding, state, ct);
         state.Store(binding);
         db.TranslationTasks.Add(task);
         db.SpiderBindings.Add(binding);

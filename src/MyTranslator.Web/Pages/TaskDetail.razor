@@ -45,6 +45,14 @@ else if (_summary is not null)
                 }
             </div>
             <MudSpacer />
+            @if (_summary.Source?.Kind == "spider")
+            {
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Sync"
+                           Variant="@(_tool == "Spider" ? Variant.Filled : Variant.Outlined)"
+                           OnClick='() => Toggle("Spider")' aria-expanded="@(_tool == "Spider")">
+                    @Localizer["Spider"]
+                </MudButton>
+            }
             @foreach (var action in Actions)
             {
                 <MudButton Size="Size.Small" Color="@(action.Name == "Delivery" ? Color.Primary : Color.Default)"
@@ -61,6 +69,11 @@ else if (_summary is not null)
                 <MudText Typo="Typo.h2">@Localizer[_tool ?? "Title"]</MudText>
                 <MudButton OnClick="CloseTool" EndIcon="@Icons.Material.Filled.Close">@Localizer["CloseTool"]</MudButton>
             </div>
+            @if (_summary.Source?.Kind == "spider" && _tool == "Spider")
+            {
+                <SpiderWorkspace @key="(TaskId, _summary.ExtractionRevision)" Summary="_summary"
+                                 Disabled="_editorDirty || _referenceBlocked || _translationRunActive || _reviewRunActive || _applying" />
+            }
             <div hidden="@(_tool != "File")">
                 <MudText Typo="Typo.h1">@(_summary.Source?.FileName ?? Localizer["Title"])</MudText>
                 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
