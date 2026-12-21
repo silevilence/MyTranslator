@@ -30,11 +30,11 @@
                 <RowTemplate>
                     <MudTd>@L[context.Kind]</MudTd>
                     <MudTd>
-                        @context.Fields[0].Source
                         @if (context.Kind == "chapter")
                         {
-                            <MudText Typo="Typo.caption"><code class="mt-mono">@context.Key</code></MudText>
+                            @L["ChapterNo", _chapterNumbers[context.Key], context.Fields[0].Source]
                         }
+                        else { @context.Fields[0].Source }
                     </MudTd>
                     <MudTd>
                         @context.Fields[0].Translation
@@ -64,10 +64,17 @@
 
 @code {
     private SpiderTitle[] _rows = [];
+    private Dictionary<string, int> _chapterNumbers = [];
 
     protected override Task OnInitializedAsync() => LoadAsync();
-    private Task LoadAsync() => RunAsync(async () => _rows = await ReadPageAsync<SpiderTitle>("titles"));
-    private Task MoreAsync() => RunAsync(async () => _rows = await ReadPageAsync("titles", _rows));
+    private Task LoadAsync() => ReadAsync(null);
+    private Task MoreAsync() => ReadAsync(_rows);
+    private Task ReadAsync(SpiderTitle[]? previous) => RunAsync(async () =>
+    {
+        _rows = await ReadPageAsync("titles", previous);
+        _chapterNumbers = _rows.Where(row => row.Kind == "chapter").Select((row, i) => (row.Key, Order: i + 1))
+            .ToDictionary(c => c.Key, c => c.Order);
+    });
 
     private async Task EditAsync(SpiderTitle item)
     {

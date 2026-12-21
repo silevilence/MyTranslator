@@ -11,7 +11,18 @@
             {
                 <ErrorBanner Message="@Error" OnRetry="SaveAsync" />
             }
-            <MudTable T="SpiderTerm" Items="Terms" Dense="true" Virtualize="true" FixedHeader="true" Height="320px">
+            @if (Terms.Length > PageSize)
+            {
+                <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+                    <MudTextField T="string" Variant="Variant.Outlined" Immediate="true" Label="@L["Find"]" Margin="Margin.Dense"
+                                  Value="@_query" ValueChanged="Find" Disabled="Busy" Clearable="true" />
+                    <MudButton Disabled="@(Busy || _page == 0)" OnClick="() => _page--">@L["Previous"]</MudButton>
+                    <MudText Typo="Typo.caption" role="status">@L["Position", _page + 1, Pages, _filtered.Length]</MudText>
+                    <MudButton Disabled="@(Busy || _page + 1 >= Pages)" OnClick="() => _page++">@L["Next"]</MudButton>
+                </MudStack>
+            }
+            <MudTable T="SpiderTerm" Items="@_filtered.Skip(_page * PageSize).Take(PageSize)" Dense="true" FixedHeader="true" Height="320px">
+                <NoRecordsContent>@L["NoMatches"]</NoRecordsContent>
                 <HeaderContent>
                     <MudTh>@L["Source"]</MudTh>
                     <MudTh>@L["Target"]</MudTh>
@@ -20,8 +31,8 @@
                 <RowTemplate>
                     <MudTd>@context.SourceTerm</MudTd>
                     <MudTd>
-                        <MudTextField T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
-                                      Disabled="@(Busy || _results.GetValueOrDefault(context.Id) is "saved" or "missing" or "conflict")"
+                        <MudTextField @key="context.Id" T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
+                                      Disabled="Busy" ReadOnly="@(_results.GetValueOrDefault(context.Id) is "saved" or "missing" or "conflict")"
                                       Value="@_drafts.GetValueOrDefault(context.Id)" ValueChanged="value => Edit(context.Id, value)" />
                     </MudTd>
                     <MudTd>
@@ -52,6 +63,22 @@
 @code {
     /// <summary>已确认且缺译名的当前批次，保留打开时的版本。</summary>
     [Parameter, EditorRequired] public required SpiderTerm[] Terms { get; set; }
+    // 长列表在术语面板虚拟化。编辑框每页最多八个，避免滚动回收当前焦点。
+    private const int PageSize = 8;
+    private int _page;
+    private int Pages => Math.Max(1, (_filtered.Length + PageSize - 1) / PageSize);
+    private string _query = "";
+    private SpiderTerm[] _filtered = [];
+
+    protected override void OnInitialized() => _filtered = Terms;
+
+    private void Find(string? query)
+    {
+        _query = query ?? "";
+        _page = 0;
+        _filtered = Terms.Where(t => t.SourceTerm.Contains(_query, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
     private readonly Dictionary<string, string> _drafts = [];
     private readonly Dictionary<string, string> _results = [];
     private IEnumerable<SpiderTerm> Pending => Terms.Where(t => !_results.ContainsKey(t.Id)

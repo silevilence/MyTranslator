@@ -7,7 +7,7 @@
     <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" AlignItems="AlignItems.Center">
         <MudButton StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="Busy">@L["Live"]</MudButton>
         <MudCheckBox T="bool" Dense="true" @bind-Value="_missingOnly" Label="@L["MissingOnly"]" />
-        <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="TranslateAsync" Disabled="@(Busy || Disabled || !Missing.Any())">@L["Translate"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="TranslateAsync" Disabled="@(Busy || Disabled || !Missing.Any() && NextCursor is null)">@L["Translate"]</MudButton>
     </MudStack>
     <MudText Typo="Typo.caption">@L["DraftHelp"]</MudText>
     <MudStack Row="true" Spacing="1">
@@ -49,7 +49,7 @@
         {
             <EmptyState Title="@L["Empty"]" ActionText="@L["Reload"]" OnAction="LoadAsync" />
         }
-        else if (_missingOnly && !Missing.Any())
+        else if (_missingOnly && !Missing.Any() && NextCursor is null)
         {
             <EmptyState Title="@L["None"]" ActionText="@L["Reload"]" OnAction="LoadAsync" />
         }
@@ -145,6 +145,18 @@
 
     private async Task TranslateAsync()
     {
+        if (Busy || Disabled) return;
+        if (NextCursor is not null)
+        {
+            await RunAsync(async () =>
+            {
+                _checked = null;
+                _matches = null;
+                while (NextCursor is not null)
+                    _terms = await ReadPageAsync("terms?live=true", _terms);
+            });
+        }
+        if (Lifetime.IsCancellationRequested || Disabled || NextCursor is not null || !Missing.Any()) return;
         var dialog = await Dialogs.ShowAsync<SpiderTermDialog>(L["Translate"], new DialogParameters<SpiderTermDialog>
         {
             { d => d.TaskId, TaskId }, { d => d.Terms, Missing.ToArray() }

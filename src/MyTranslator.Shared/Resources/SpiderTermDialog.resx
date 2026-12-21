@@ -15,4 +15,9 @@
   <data name="Submit" xml:space="preserve"><value>提交 {0} 个译名</value></data>
   <data name="Discard" xml:space="preserve"><value>还有未写入的译名，确定放弃这些草稿吗？</value></data>
   <data name="Receipt" xml:space="preserve"><value>已保存 {0} / {1} 个译名。</value></data>
+  <data name="Find" xml:space="preserve"><value>查找缺译术语</value></data>
+  <data name="Previous" xml:space="preserve"><value>上一页</value></data>
+  <data name="Next" xml:space="preserve"><value>下一页</value></data>
+  <data name="Position" xml:space="preserve"><value>第 {0} / {1} 页，共 {2} 条</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>未找到匹配的缺译术语。</value></data>
 </root>
