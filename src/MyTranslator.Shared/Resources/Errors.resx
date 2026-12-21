@@ -306,4 +306,5 @@
   <data name="spider_invalid_data" xml:space="preserve"><value>请核对精翻材料和提交内容。</value></data>
   <data name="spider_unavailable" xml:space="preserve"><value>无法连接 Spider，请检查外部端口、网络和服务状态。</value></data>
   <data name="spider_invalid_response" xml:space="preserve"><value>Spider 返回的内容无法读取，请核对外部端口和服务版本。</value></data>
+  <data name="spider_already_imported" xml:space="preserve"><value>这个精翻任务已导入，请重新预览并打开已有任务。</value></data>
 </root>

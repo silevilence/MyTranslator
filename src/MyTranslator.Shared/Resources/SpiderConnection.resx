@@ -13,4 +13,6 @@
   <data name="Preview" xml:space="preserve"><value>预览任务</value></data>
   <data name="Open" xml:space="preserve"><value>打开已导入的任务</value></data>
   <data name="Replaced" xml:space="preserve"><value>已更新任务令牌。</value></data>
+  <data name="Import" xml:space="preserve"><value>导入精翻任务</value></data>
+  <data name="Importing" xml:space="preserve"><value>正在读取章节…</value></data>
 </root>

@@ -29,6 +29,7 @@ public sealed partial class SpiderTests
             if (path == Tasks)
                 return Json(new { tasks = new[] { new { id, executionMode = "external", name = "冬日", sourceLang = "ja", targetLang = "zh-CN",
                     progress = new { total = 6, completed = 2, failed = 1 } } } });
+            if (path == $"{Tasks}/{id}/materials") return Json(Materials());
             await Task.CompletedTask;
             throw new InvalidOperationException(path);
         }

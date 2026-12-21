@@ -17,7 +17,7 @@
     <div aria-live="polite">
         @if (_error is not null)
         {
-            <ErrorBanner Message="@_error" OnRetry="ConnectAsync" />
+            <ErrorBanner Message="@_error" OnRetry="RetryAsync" />
         }
         @if (_preview is { } preview)
         {
@@ -42,12 +42,26 @@
         {
             <MudButton Href="@($"/tasks/{existing}")" Color="Color.Primary">@L["Open"]</MudButton>
         }
+        else if (!TaskId.HasValue && _preview is not null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Download"
+                       OnClick="ImportAsync" Disabled="_busy">
+                @if (_busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                }
+                @L[_busy ? "Importing" : "Import"]
+            </MudButton>
+        }
     </MudStack>
 </MudStack>
 
 @code {
     /// <summary>指定本地任务时只允许更换该任务的令牌。</summary>
     [Parameter] public Guid? TaskId { get; set; }
+
+    /// <summary>导入成功后将任务摘要交给工作台。</summary>
+    [Parameter] public EventCallback<TaskSummary> OnCreated { get; set; }
 
     private readonly CancellationTokenSource _lifetime = new();
     private string _address = "http://127.0.0.1:3001";
@@ -60,6 +74,30 @@
     {
         _preview = null;
         _error = null;
+    }
+
+    private Task RetryAsync() => _preview is null ? ConnectAsync() : ImportAsync();
+
+    private async Task ImportAsync()
+    {
+        if (_busy || _preview is null) return;
+        _busy = true;
+        _error = null;
+        var ct = _lifetime.Token;
+        try
+        {
+            var summary = await Client.RequestAsync<TaskSummary>("tasks/imports/spider",
+                new { _preview.ServiceUrl, _preview.RemoteId, token = _token }, ct);
+            if (ct.IsCancellationRequested) return;
+            _token = "";
+            await OnCreated.InvokeAsync(summary);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException)
+        {
+            _error = Errors.ForException(ex);
+        }
+        finally { _busy = false; }
     }
 
     private async Task ConnectAsync()

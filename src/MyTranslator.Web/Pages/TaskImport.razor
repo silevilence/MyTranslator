@@ -50,7 +50,7 @@
     </MudTabPanel>
     <MudTabPanel Text="@Localizer["TabSpider"]" Icon="@Icons.Material.Filled.MenuBook">
         <div class="pa-6">
-            <SpiderConnection />
+            <SpiderConnection OnCreated="OnFileCreated" />
         </div>
     </MudTabPanel>
 </MudTabs>

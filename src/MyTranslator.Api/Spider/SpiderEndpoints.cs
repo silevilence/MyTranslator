@@ -6,6 +6,8 @@ internal static class SpiderEndpoints
     {
         app.MapPost("/api/spider/preview", (ConnectionRequest request, SpiderService service, CancellationToken ct) =>
             service.PreviewAsync(request, ct)).WithTags("Spider");
+        app.MapPost("/api/tasks/imports/spider", (SpiderImportRequest request, SpiderService service, CancellationToken ct) =>
+            service.ImportAsync(request, ct)).WithTags("Spider");
 
         var tasks = app.MapGroup("/api/tasks/{taskId:guid}/spider").WithTags("Spider");
         tasks.MapPost("/credentials", (Guid taskId, CredentialRequest request, SpiderService service, CancellationToken ct) =>

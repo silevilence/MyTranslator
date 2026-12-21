@@ -71,6 +71,9 @@ public sealed record TaskCapabilities
 /// <summary>任务导入摘要（§4.3 响应形状）。</summary>
 public sealed record TaskSummary
 {
+    /// <summary>来源指定的初始语言对，普通文件为空。</summary>
+    public string? SourceLanguage { get; init; }
+    public string? TargetLanguage { get; init; }
     /// <summary>当前译文完成与人工确认进度。</summary>
     public TaskProgress? Progress { get; init; }
     /// <summary>多文件任务的原始文件清单；单文件任务可为空。</summary>

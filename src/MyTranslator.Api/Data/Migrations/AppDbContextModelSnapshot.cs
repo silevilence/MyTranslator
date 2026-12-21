@@ -725,6 +725,8 @@ namespace MyTranslator.Api.Data.Migrations
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationTask", b =>
                 {
                     b.Property<string>("WorkPositionJson").HasColumnType("TEXT");
+                    b.Property<string>("SourceLanguage").HasColumnType("TEXT");
+                    b.Property<string>("TargetLanguage").HasColumnType("TEXT");
                     b.Property<DateTimeOffset?>("LastActivityAt").HasColumnType("TEXT");
                     b.Property<Guid?>("GlossaryId").HasColumnType("TEXT");
                     b.Property<string>("BackgroundInformation").HasColumnType("TEXT");

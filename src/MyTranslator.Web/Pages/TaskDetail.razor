@@ -312,6 +312,8 @@ else if (_summary is not null)
                 _loadError = ErrorProvider.ForError(409, "extraction_revision_changed");
                 return;
             }
+            if (!_tmLanguage.CanRun && summary is { SourceLanguage: not null, TargetLanguage: not null })
+                _tmLanguage = new(summary.SourceLanguage, summary.TargetLanguage);
             _summary = summary;
         }
         catch (Exception ex) when (ex is ApiErrorException or HttpRequestException)

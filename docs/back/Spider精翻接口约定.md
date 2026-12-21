@@ -12,6 +12,14 @@
 
 ## 同步边界
 
+### 导入正文
+
+`POST /api/tasks/imports/spider` 传 `{serviceUrl,token,remoteId}`，再次比对授权任务，拉取完整材料并原子保存，返回标准任务摘要。服务与远端 ID 已存在时返回 409 `spider_already_imported`，可从预览打开已有任务。语言对按 AI 翻译契约规范化，摘要增量字段 `sourceLanguage` 与 `targetLanguage` 作为该任务初始语言。已有有效本地偏好优先。
+
+摘要 `source.kind=spider`，本地正文格式为 markdown，提供正文 Markdown 快照下载。章节标题作为受保护的章分隔，章归属沿用分段 chapter 字段。每个可译段落为一个分段，换行、表格分隔和内联标记按 ADR-0002 提取，回写时还原。skipped 段、纯结构块按受保护块保存，不进入进度分母。原有译文为 translated，结构不匹配时保留原译供人工核对，回写前仍须满足占位符校验。无可译段或材料定位重复返回 422 `spider_invalid_data`。
+
+### 并发与错误
+
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。
 - 同步改写、换令牌与应用修订均走 TaskOperationLock，活动翻译或审核返回 409 `task_busy`。本地修改原子保存，网络期间不持有 SQLite 写事务。过期修订返回 409 `extraction_revision_changed`，过期分段版本返回 409 `segment_version_conflict`。
 - 错误响应沿用 ProblemDetails 与稳定 code。400 `spider_invalid_url` 地址不合法或未允许，422 `spider_token_invalid` 缺少或失效的任务令牌，403 `spider_forbidden` 令牌不属于指定任务，404 `spider_not_found` 绑定或远端记录不存在，409 `spider_conflict` 外部版本或内容冲突，422 `spider_invalid_data` 材料或参数无效，502 `spider_unavailable` 无法访问外部服务，502 `spider_invalid_response` 外部响应不符合约定。不透传远端响应正文或异常，远端 401 不触发 MyTranslator 登录跳转。

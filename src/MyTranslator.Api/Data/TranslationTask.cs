@@ -10,6 +10,8 @@ public sealed class TranslationTask
     public int ReferenceVersion { get; set; } = 1;
     public TranslationTaskStatus Status { get; set; } = TranslationTaskStatus.Created;
     public string SourceKind { get; set; } = null!;
+    public string? SourceLanguage { get; set; }
+    public string? TargetLanguage { get; set; }
     public string FileName { get; set; } = null!;
     public string? RequestedUrl { get; set; }
     public string? FinalUrl { get; set; }

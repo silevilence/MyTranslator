@@ -36,7 +36,8 @@ public sealed record FileTaskSummary(
     FileTaskCapabilities Capabilities,
     DateTimeOffset CreatedAt,
     MyTranslator.Api.TaskLists.TaskProgressResponse? Progress = null,
-    IReadOnlyList<TaskFileSummary>? Files = null);
+    IReadOnlyList<TaskFileSummary>? Files = null,
+    string? SourceLanguage = null, string? TargetLanguage = null);
 
 public sealed record FileTaskSource(
     string Kind,

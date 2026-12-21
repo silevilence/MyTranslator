@@ -153,6 +153,39 @@ internal static partial class MarkdownExtraction
         var items = new List<MarkupItem>();
         var allocator = new PlaceholderIdAllocator(raw);
         var builder = new StringBuilder();
+        AppendMarkup(raw, protectTablePipes, items, allocator, builder);
+        return new MarkupExtractionResult(builder.ToString(), MarkupExtraction.Serialize(items));
+    }
+
+    // 外部来源已经划定段落边界。共用同一张标记表，避免表格各行编号重叠。
+    internal static ExtractedUnit ExtractParagraph(string raw)
+    {
+        var document = Markdown.Parse(raw, Pipeline);
+        if (document.All(IsProtected)) return ExtractedUnit.Protected(raw, "markdownStructure");
+        var table = document.Any(block => block is Table);
+        var items = new List<MarkupItem>();
+        var allocator = new PlaceholderIdAllocator(raw);
+        var builder = new StringBuilder();
+        foreach (var line in Regex.Split(raw, @"(\r\n|\r|\n)"))
+        {
+            if (line.Length == 0) continue;
+            if (line[0] is '\r' or '\n' || table && TableSeparatorRegex().IsMatch(line))
+            {
+                var id = allocator.Next();
+                items.Add(MarkupItem.Standalone(id, line, "Markdown 行结构"));
+                builder.Append($"<x{id}/>");
+            }
+            else AppendMarkup(line, table, items, allocator, builder);
+        }
+        var text = builder.ToString();
+        var markup = MarkupExtraction.Serialize(items);
+        return MarkupExtraction.HasTranslatableText(text, markup)
+            ? ExtractedUnit.Segment(text, markup) : ExtractedUnit.Protected(raw, "markdownStructure");
+    }
+
+    private static void AppendMarkup(string raw, bool protectTablePipes, List<MarkupItem> items,
+        PlaceholderIdAllocator allocator, StringBuilder builder)
+    {
         var position = 0;
         var blockPrefix = BlockPrefixRegex().Match(raw);
         if (blockPrefix.Success)
@@ -214,9 +247,6 @@ internal static partial class MarkdownExtraction
         }
 
         builder.Append(raw, position, raw.Length - position);
-        return new MarkupExtractionResult(
-            builder.ToString(),
-            MarkupExtraction.Serialize(items));
     }
 
     [GeneratedRegex(@"^(?:(?:#{1,6})[ \t]+|>[ \t]?|(?:[-+*]|\d+[.)])[ \t]+)", RegexOptions.CultureInvariant)]

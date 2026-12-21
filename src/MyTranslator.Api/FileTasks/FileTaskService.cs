@@ -640,7 +640,7 @@ public sealed partial class FileTaskService(
         return result;
     }
 
-    private static string RestoreMarkup(string targetText, string sourceText, string markupTableJson)
+    internal static string RestoreMarkup(string targetText, string sourceText, string markupTableJson)
     {
         var result = targetText;
         using var document = JsonDocument.Parse(markupTableJson);
@@ -929,7 +929,7 @@ public sealed partial class FileTaskService(
                 document.Role),
             new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-    private static void AppendUnits(
+    internal static void AppendUnits(
         TranslationTask task,
         IReadOnlyList<ExtractedUnit> units,
         StringBuilder template,
@@ -1023,7 +1023,7 @@ public sealed partial class FileTaskService(
         };
     }
 
-    private static FileTaskSummary ToSummary(TranslationTask task) => new(
+    internal static FileTaskSummary ToSummary(TranslationTask task) => new(
         task.Id,
         task.Status.ToWireValue(),
         BuildSource(task),
@@ -1044,7 +1044,7 @@ public sealed partial class FileTaskService(
         task.CreatedAt,
         new MyTranslator.Api.TaskLists.TaskProgressResponse(task.Segments.Count(segment => segment.TargetText is not null),
             task.Segments.Count, task.Segments.Count(segment => segment.ConfirmationStatus == SegmentConfirmationStatus.Confirmed)),
-        BundleFiles(task));
+        BundleFiles(task), task.SourceLanguage, task.TargetLanguage);
 
     private static FileTaskSummary ToSummary(TranslationTask task, SegmentRollup rollup) => new(
         task.Id,
@@ -1064,7 +1064,7 @@ public sealed partial class FileTaskService(
         new FileTaskCapabilities(task.FileType is "html" or "epub", rollup.CanExport),
         task.CreatedAt,
         new MyTranslator.Api.TaskLists.TaskProgressResponse(rollup.Completed, rollup.Total, rollup.Confirmed),
-        BundleFiles(task));
+        BundleFiles(task), task.SourceLanguage, task.TargetLanguage);
 
     private static FileTaskSource BuildSource(TranslationTask task) => new(
         task.SourceKind, task.FileName, task.RequestedUrl, task.FinalUrl, task.MediaType, task.ByteLength);
