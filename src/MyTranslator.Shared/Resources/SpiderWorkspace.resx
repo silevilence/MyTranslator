@@ -7,4 +7,5 @@
   <data name="Body" xml:space="preserve"><value>正文回写</value></data>
   <data name="Titles" xml:space="preserve"><value>作品与标题</value></data>
   <data name="Completion" xml:space="preserve"><value>交付核对</value></data>
+  <data name="Reviews" xml:space="preserve"><value>审核意见</value></data>
 </root>

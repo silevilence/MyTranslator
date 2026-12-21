@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="open" xml:space="preserve"><value>未处理</value></data>
+  <data name="accepted" xml:space="preserve"><value>已接受</value></data>
+  <data name="partially_accepted" xml:space="preserve"><value>部分接受</value></data>
+  <data name="rejected" xml:space="preserve"><value>已拒绝</value></data>
+  <data name="resolved" xml:space="preserve"><value>已处理</value></data>
+  <data name="ignored" xml:space="preserve"><value>已忽略</value></data>
+  <data name="superseded" xml:space="preserve"><value>已失效</value></data>
+  <data name="Previous" xml:space="preserve"><value>Spider 当前处理结果为{0}。{1}</value></data>
+  <data name="Result" xml:space="preserve"><value>处理结果</value></data>
+  <data name="Note" xml:space="preserve"><value>处理说明</value></data>
+  <data name="Submit" xml:space="preserve"><value>同步处理结果</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Discard" xml:space="preserve"><value>放弃尚未提交的处理结果与说明？</value></data>
+  <data name="Confirm" xml:space="preserve"><value>将更新 Spider 中的处理结果与说明，整书交付检查会随之变化。</value></data>
+  <data name="Refresh" xml:space="preserve"><value>核对最新处理结果</value></data>
+</root>

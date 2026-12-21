@@ -812,7 +812,7 @@ public sealed class ReviewApiTests
         Assert.Equal(expectedCode, problem.GetProperty("code").GetString());
     }
 
-    private sealed class ReviewTestChatClient : IChatClient
+    internal sealed class ReviewTestChatClient : IChatClient
     {
         private readonly Func<int, JsonElement[], string>? reviewResponseFactory;
         private int reviewCalls;

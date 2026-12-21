@@ -13,4 +13,5 @@
   <data name="Body" xml:space="preserve"><value>检查正文回写</value></data>
   <data name="Terms" xml:space="preserve"><value>核对术语</value></data>
   <data name="Titles" xml:space="preserve"><value>补齐作品与标题</value></data>
+  <data name="Reviews" xml:space="preserve"><value>处理审核意见</value></data>
 </root>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="open" xml:space="preserve"><value>未处理</value></data>
+  <data name="accepted" xml:space="preserve"><value>已接受</value></data>
+  <data name="partially_accepted" xml:space="preserve"><value>部分接受</value></data>
+  <data name="rejected" xml:space="preserve"><value>已拒绝</value></data>
+  <data name="resolved" xml:space="preserve"><value>已处理</value></data>
+  <data name="ignored" xml:space="preserve"><value>已忽略</value></data>
+  <data name="superseded" xml:space="preserve"><value>已失效</value></data>
+  <data name="Help" xml:space="preserve"><value>在这里处理 Spider 的审核意见。个人标记只留在工作台，不会修改译文。</value></data>
+  <data name="Refresh" xml:space="preserve"><value>刷新意见</value></data>
+  <data name="Empty" xml:space="preserve"><value>还没有审核意见。</value></data>
+  <data name="Location" xml:space="preserve"><value>来源与位置</value></data>
+  <data name="Comment" xml:space="preserve"><value>审核意见</value></data>
+  <data name="Result" xml:space="preserve"><value>处理结果</value></data>
+  <data name="Action" xml:space="preserve"><value>操作</value></data>
+  <data name="Entire" xml:space="preserve"><value>整章</value></data>
+  <data name="Paragraph" xml:space="preserve"><value>第 {0} 段</value></data>
+  <data name="Remote" xml:space="preserve"><value>Spider</value></data>
+  <data name="Local" xml:space="preserve"><value>本地审核</value></data>
+  <data name="Linked" xml:space="preserve"><value>已同步</value></data>
+  <data name="Replacement" xml:space="preserve"><value>建议替换为 {0}</value></data>
+  <data name="Stale" xml:space="preserve"><value>内容已变或未同步，请核对。</value></data>
+  <data name="Personal" xml:space="preserve"><value>本地标记为{0}</value></data>
+  <data name="handled" xml:space="preserve"><value>已处理</value></data>
+  <data name="keep" xml:space="preserve"><value>保留</value></data>
+  <data name="Publish" xml:space="preserve"><value>提交意见</value></data>
+  <data name="Decide" xml:space="preserve"><value>处理意见</value></data>
+  <data name="Confirm" xml:space="preserve"><value>将把本条审核意见发送到 Spider，需要处理后才能完成整书交付。</value></data>
+  <data name="Saved" xml:space="preserve"><value>已同步审核意见。</value></data>
+</root>

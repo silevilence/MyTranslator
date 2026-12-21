@@ -50,6 +50,12 @@
 
 `GET /completion` 每次调用 Spider 的 completion，返回 `{checkedAt,localCompleted,localTotal,unsynced,pendingReceipt,complete,issues}`。前两项计数按本地进度口径，unsynced 按保存内容与同步基准不同或有未处理冲突的分段去重，pendingReceipt 为待核对批次的段数。complete 和 issues 反映远端检查原值，issues 仅作文本展示。远端完成不代表本地新稿已提交。结果标明检查时间，超过一分钟或发生修改需复查，失败不沿用旧的完成结论。
 
+### 审核意见
+
+- `GET /reviews` 实时读取 Spider 意见并与当前工作台审核意见对照，按远端 ID 合并。每项含 localId、remoteId（未关联一侧为空）、chapterId、chapter、paragraphIndices（空数组表示整章）、severity、suggestion、replacementText、resolution、resolutionNote、localDecision、stale。来源按 localId 和 remoteId 区分。外部处理结果展示在同步面板，独立于工作台的个人处理标记，不篡改 AI 意见快照。
+- `POST /reviews` 传 `{extractionRevision,localId}`，仅提交未过期、本地与远端原译文一致的分段意见。把问题和建议合为 suggestion。登记待核对的提交，回执不明先从远端核对章节、段落、严重度和内容，不自动重发。返回关联后的意见。
+- `POST /review-resolution` 传 `{extractionRevision,remoteId,previous,previousNote,resolution,note}`。previous 与 previousNote 为上次看到的处理结果与说明，变化返回 409 `spider_conflict`。resolution 支持 open、accepted、partially_accepted、rejected、resolved、ignored。实际结果以回读为准。Spider 没有提供审核意见的原子版本条件，核对与写入间仍可能发生并发修改。不得修改任何分段译文或确认状态。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。

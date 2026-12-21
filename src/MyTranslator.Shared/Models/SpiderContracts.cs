@@ -28,3 +28,10 @@ public sealed record SpiderTitleUpdate(string Kind, string Key, string Version, 
 
 public sealed record SpiderCompletion(DateTimeOffset CheckedAt, int LocalCompleted, int LocalTotal, int Unsynced,
     int PendingReceipt, bool Complete, string[] Issues);
+
+public sealed record SpiderReview(Guid? LocalId, string? RemoteId, string ChapterId, string Chapter, int[] ParagraphIndices,
+    string Severity, string Suggestion, string? ReplacementText, string Resolution, string? ResolutionNote,
+    string? LocalDecision, bool Stale);
+public sealed record PublishReview(int ExtractionRevision, Guid LocalId);
+public sealed record ResolveReview(int ExtractionRevision, string RemoteId, string Previous, string? PreviousNote,
+    string Resolution, string? Note);

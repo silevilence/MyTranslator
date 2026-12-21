@@ -1,0 +1,110 @@
+@inherits SpiderPanelBase
+@inject IStringLocalizer<SpiderReviews> L
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center">
+        <MudText Typo="Typo.body2">@L["Help"]</MudText>
+        <MudSpacer />
+        <MudButton OnClick="LoadAsync" Disabled="Busy" StartIcon="@Icons.Material.Filled.Refresh">@L["Refresh"]</MudButton>
+    </MudStack>
+    <div aria-live="polite">
+        @if (Error is not null)
+        {
+            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+        }
+        @if (Busy)
+        {
+            <MudSkeleton Height="168px" />
+        }
+        else if (_rows is { Length: 0 })
+        {
+            <EmptyState Title="@L["Empty"]" ActionText="@L["Refresh"]" OnAction="LoadAsync" />
+        }
+        else if (_rows is not null)
+        {
+            <MudTable T="SpiderReview" Items="_rows" Dense="true" Height="340px" FixedHeader="true" Virtualize="true">
+                <HeaderContent>
+                    <MudTh>@L["Location"]</MudTh>
+                    <MudTh>@L["Comment"]</MudTh>
+                    <MudTh>@L["Result"]</MudTh>
+                    <MudTh>@L["Action"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudText Typo="Typo.body2">@context.Chapter</MudText>
+                        @(context.ParagraphIndices.Length == 0 ? L["Entire"] : L["Paragraph", string.Join(", ", context.ParagraphIndices.Select(i => i + 1))])
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Info">
+                            @L[context.LocalId is null ? "Remote" : context.RemoteId is null ? "Local" : "Linked"]
+                        </MudChip>
+                    </MudTd>
+                    <MudTd>
+                        <ReviewSeverity Level="@context.Severity" />
+                        <MudText Typo="Typo.body2">@context.Suggestion</MudText>
+                        @if (!string.IsNullOrEmpty(context.ReplacementText))
+                        {
+                            <MudText Typo="Typo.caption">@L["Replacement", context.ReplacementText]</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        @if (context.Stale)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true">@L["Stale"]</MudAlert>
+                        }
+                        @if (context.LocalDecision is { } decision)
+                        {
+                            <MudText Typo="Typo.caption">@L["Personal", L[decision]]</MudText>
+                        }
+                        @if (context.RemoteId is not null)
+                        {
+                            <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.FactCheck" Color="Color.Info">@L[context.Resolution]</MudChip>
+                            <MudText Typo="Typo.body2">@context.ResolutionNote</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        @if (context.RemoteId is null)
+                        {
+                            <MudButton Disabled="@(Disabled || context.Stale)" Color="Color.Primary" OnClick="() => PublishAsync(context)">@L["Publish"]</MudButton>
+                        }
+                        else if (context.Resolution != "superseded")
+                        {
+                            <MudButton Disabled="Disabled" Color="Color.Primary" OnClick="() => DecideAsync(context)">@L["Decide"]</MudButton>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </div>
+</MudStack>
+
+@code {
+    /// <summary>审核意见所属的当前提取修订。</summary>
+    [Parameter] public int Revision { get; set; }
+    private SpiderReview[]? _rows;
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private Task LoadAsync() => RunAsync(async () => _rows = await SendAsync<SpiderReview[]>("reviews"));
+
+    private Task PublishAsync(SpiderReview row) => RunAsync(async () =>
+    {
+        if (row.LocalId is not { } id || row.Stale || Disabled) return;
+        if (!await ConfirmAsync(L["Publish"], L["Confirm"])) return;
+        var saved = await SendAsync<SpiderReview>("reviews", new PublishReview(Revision, id));
+        Replace(row, saved);
+    });
+
+    private async Task DecideAsync(SpiderReview row)
+    {
+        var dialog = await Dialogs.ShowAsync<SpiderDecisionDialog>(L["Decide"], new DialogParameters<SpiderDecisionDialog>
+        {
+            { d => d.Item, row }, { d => d.TaskId, TaskId }, { d => d.Revision, Revision }
+        }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small, BackdropClick = false, CloseOnEscapeKey = false });
+        if (await dialog.Result is { Canceled: false, Data: SpiderReview saved }) Replace(row, saved);
+    }
+
+    private void Replace(SpiderReview row, SpiderReview saved)
+    {
+        _rows = _rows!.Select(r => r == row ? saved : r).ToArray();
+        Snackbar.Add(L["Saved"], Severity.Success);
+    }
+}

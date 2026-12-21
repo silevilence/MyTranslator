@@ -17,6 +17,9 @@
     <MudTabPanel Text="@L["Completion"]" Icon="@Icons.Material.Filled.Checklist">
         <SpiderDelivery TaskId="Summary.TaskId" Summary="Summary" Disabled="Disabled" OnOpen="index => _tab = index" />
     </MudTabPanel>
+    <MudTabPanel Text="@L["Reviews"]" Icon="@Icons.Material.Filled.FactCheck">
+        <SpiderReviews TaskId="Summary.TaskId" Revision="Summary.ExtractionRevision" Disabled="Disabled" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
