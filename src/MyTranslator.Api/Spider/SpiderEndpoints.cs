@@ -16,6 +16,10 @@ internal static class SpiderEndpoints
             service.ChangesAsync(taskId, ct));
         tasks.MapPost("/segments", (Guid taskId, SpiderSubmit request, SpiderService service, CancellationToken ct) =>
             service.SubmitAsync(taskId, request, ct));
+        tasks.MapPost("/retry", (Guid taskId, SpiderRetry request, SpiderService service, CancellationToken ct) =>
+            service.RetryAsync(taskId, request, ct));
+        tasks.MapPost("/resolve", (Guid taskId, SpiderResolution request, SpiderService service, CancellationToken ct) =>
+            service.ResolveAsync(taskId, request, ct));
         tasks.MapGet("/terms", (Guid taskId, SpiderService service, CancellationToken ct) =>
             service.TermsAsync(taskId, ct));
         tasks.MapPost("/credentials", (Guid taskId, CredentialRequest request, SpiderService service, CancellationToken ct) =>

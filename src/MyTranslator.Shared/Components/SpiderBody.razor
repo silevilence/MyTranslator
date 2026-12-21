@@ -15,6 +15,15 @@
         }
         @if (_changes is { } changes)
         {
+            @if (changes.Pending is { } pending)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    @L["Pending", pending.Count]
+                    <MudButton Color="Color.Primary" Disabled="@(Busy || Disabled)" OnClick="RetryAsync">
+                        @L["RetryBatch"]
+                    </MudButton>
+                </MudAlert>
+            }
             @if (changes.Results.Length > 0)
             {
                 <MudExpansionPanels Dense="true">
@@ -43,7 +52,7 @@
                     <MudButton Disabled="@(Busy || _selected.Count == 0)" OnClick="@(() => _selected.Clear())">@L["Clear"]</MudButton>
                     <MudSpacer />
                     <MudText Typo="Typo.body2">@L["Count", _selected.Count, changes.Items.Length]</MudText>
-                    <MudButton Disabled="@(Busy || Disabled || _selected.Count == 0)" Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync">
+                    <MudButton Disabled="@(Blocked || _selected.Count == 0)" Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync">
                         @if (Busy)
                         {
                             <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
@@ -62,11 +71,23 @@
                         <MudTd>
                             <MudCheckBox T="bool" Dense="true" Value="_selected.Contains(context.SegmentId)"
                                          Label="@context.Order.ToString()" aria-label="@L["Choose", context.Order]"
-                                         Disabled="@(Busy || !_selected.Contains(context.SegmentId) && _selected.Count >= 100)"
+                                         Disabled="@(Blocked || context.Status is not ("ready" or "invalid") || !_selected.Contains(context.SegmentId) && _selected.Count >= 100)"
                                          ValueChanged="value => Toggle(context.SegmentId, value)" />
                         </MudTd>
                         <MudTd>@L["Location", context.Chapter, context.ParagraphIndex + 1]</MudTd>
-                        <MudTd><span class="preview mt-mono">@context.TranslatedText</span></MudTd>
+                        <MudTd>
+                            <span class="preview mt-mono">@context.TranslatedText</span>
+                            @if (context.Status == "conflict")
+                            {
+                                <MudDivider Class="my-2" />
+                                <MudText Typo="Typo.caption">@L["Remote"]</MudText>
+                                <span class="preview mt-mono">@(context.RemoteText ?? L["NoRemote"].Value)</span>
+                                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                                    <MudButton Size="Size.Small" Color="Color.Primary" Disabled="Blocked" OnClick='() => ResolveAsync(context, "local")'>@L["Local"]</MudButton>
+                                    <MudButton Size="Size.Small" Disabled="Blocked" OnClick='() => ResolveAsync(context, "remote")'>@L["TakeRemote"]</MudButton>
+                                </MudStack>
+                            }
+                        </MudTd>
                         <MudTd>
                             <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Info">@L[context.Status]</MudChip>
                         </MudTd>
@@ -78,6 +99,10 @@
 </MudStack>
 
 @code {
+    /// <summary>采用远端修改后刷新编辑器。</summary>
+    [Parameter] public EventCallback OnUpdated { get; set; }
+
+    private bool Blocked => Busy || Disabled || _changes?.Pending is not null;
     private SpiderChanges? _changes;
     private readonly HashSet<Guid> _selected = [];
 
@@ -101,6 +126,24 @@
         foreach (var item in _changes!.Items.Where(i => i.Status == "ready").Take(100))
             _selected.Add(item.SegmentId);
     }
+
+    private Task ResolveAsync(SpiderChange row, string choice) => RunAsync(async () =>
+    {
+        if (!await ConfirmAsync(L[choice == "local" ? "Local" : "TakeRemote"], L[choice == "local" ? "ResolveLocal" : "ResolveRemote"])) return;
+        var input = new SpiderResolution(_changes!.ExtractionRevision, row.SegmentId, row.Version, row.RemoteVersion!, choice);
+        _changes = await SendAsync<SpiderChanges>("resolve", input);
+        var unresolved = _changes.Items.Any(i => i.SegmentId == row.SegmentId && i.Status != "ready");
+        Snackbar.Add(L[unresolved ? "Refreshed" : "Resolved"], unresolved ? Severity.Info : Severity.Success);
+        if (!unresolved && choice == "remote") await OnUpdated.InvokeAsync();
+    });
+
+    private Task RetryAsync() => RunAsync(async () =>
+    {
+        if (_changes?.Pending is not { } pending || Disabled) return;
+        if (!await ConfirmAsync(L["RetryBatch"], L["Pending", pending.Count])) return;
+        _changes = await SendAsync<SpiderChanges>("retry", new SpiderRetry(_changes.ExtractionRevision, pending.RequestId));
+        _selected.Clear();
+    });
 
     private Task SubmitAsync() => RunAsync(async () =>
     {

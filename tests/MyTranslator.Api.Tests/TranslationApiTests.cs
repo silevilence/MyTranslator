@@ -776,7 +776,7 @@ public sealed class TranslationApiTests(ApiFactory factory) : IClassFixture<ApiF
                 "Configured test failure.");
     }
 
-    private sealed class BlockingTranslationProvider : TestTranslationChatClient
+    internal sealed class BlockingTranslationProvider : TestTranslationChatClient
     {
         private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

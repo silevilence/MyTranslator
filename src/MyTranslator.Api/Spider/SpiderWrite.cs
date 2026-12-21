@@ -9,12 +9,19 @@ namespace MyTranslator.Api.Spider;
 internal sealed record BookRow(BookChapter Chapter, BookParagraph Paragraph, TranslationSegment Segment);
 internal sealed record SegmentUpdate(string ChapterId, int ParagraphIndex, string Version, string TranslatedText);
 internal sealed record RemoteBatch(Guid RequestId, SegmentUpdate[] Items);
+internal sealed record OutgoingBatch(int Revision, RemoteBatch Payload, Guid[] SegmentIds, string[] LocalTargets);
 internal sealed record ReceiptItem(int Index, string Status, string? ChapterId, int? ParagraphIndex);
 internal sealed record SegmentReceipt(ReceiptItem[] Results);
 
 internal sealed partial class BookState
 {
     public SpiderResult[] Results { get; set; } = [];
+    public OutgoingBatch? Pending { get; set; }
+
+    public void RequireNoPendingBatch()
+    {
+        if (Pending is not null) throw new SpiderException("spider_receipt_pending", 409);
+    }
 
     public Dictionary<Guid, BookRow> Rows(TranslationTask task)
     {
@@ -47,15 +54,14 @@ internal sealed partial class SpiderService
 
     private static SpiderChanges Changes(BookState state, TranslationTask task)
     {
-        var results = state.Results.ToDictionary(r => r.SegmentId);
         var items = state.Rows(task).Values.Where(Changed).Select(row =>
         {
-            var status = results.GetValueOrDefault(row.Segment.Id)?.Status;
             return new SpiderChange(row.Segment.Id, row.Segment.Version, row.Chapter.Title, row.Chapter.ChapterId,
                 row.Paragraph.Remote.ParagraphIndex, row.Segment.Order, Render(row.Segment),
-                status is null or "saved" ? "ready" : status);
+                row.Paragraph.Issue ?? "ready", row.Paragraph.Observed?.TranslatedText, row.Paragraph.Observed?.Version);
         }).ToArray();
-        return new(task.ExtractionRevision, items, state.Results);
+        return new(task.ExtractionRevision, items, state.Results, state.Pending is { } batch
+            ? new SpiderPending(batch.Payload.RequestId, batch.SegmentIds.Length) : null);
     }
 
     private static bool Changed(BookRow row) =>
@@ -82,21 +88,30 @@ internal sealed partial class SpiderService
         var binding = await WritableAsync(taskId, ct);
         var task = await LoadBookAsync(taskId, ct, request.ExtractionRevision);
         var state = BookState.Read(binding);
+        state.RequireNoPendingBatch();
         var rows = state.Rows(task);
         var selected = request.Items.Select(i =>
         {
             if (!rows.TryGetValue(i.SegmentId, out var row) || row.Segment.Version != i.Version || !Changed(row))
                 throw new SpiderException("segment_version_conflict", 409);
+            if (row.Paragraph.Issue is "conflict" or "source_changed" or "missing")
+                throw new SpiderException("spider_conflict", 409);
             return row;
         }).ToArray();
         var batch = new RemoteBatch(Guid.NewGuid(), selected.Select(row => new SegmentUpdate(row.Chapter.ChapterId,
             row.Paragraph.Remote.ParagraphIndex, row.Paragraph.Remote.Version, Render(row.Segment))).ToArray());
-        return await DeliverAsync(binding, task, state, selected, batch, ct);
+        // 请求一旦离开本机就可能已落库。先持久化原文版本、请求编号和实际发送内容。
+        state.Pending = new(task.ExtractionRevision, batch, selected.Select(r => r.Segment.Id).ToArray(),
+            selected.Select(r => r.Segment.TargetText!).ToArray());
+        state.Store(binding);
+        await db.SaveChangesAsync(ct);
+        return await DeliverAsync(binding, task, state, selected, state.Pending, ct);
     }
 
     private async Task<SpiderChanges> DeliverAsync(SpiderBinding binding, TranslationTask task, BookState state,
-        BookRow[] selected, RemoteBatch batch, CancellationToken ct)
+        BookRow[] selected, OutgoingBatch pending, CancellationToken ct)
     {
+        var batch = pending.Payload;
         var receipt = await client.RequestAsync<SegmentReceipt>(binding, "/segments", ct, batch);
         if (receipt.Results?.Length != batch.Items.Length) throw new SpiderException("spider_invalid_response", 502);
         var remote = await MaterialsAsync(binding, ct);
@@ -112,20 +127,22 @@ internal sealed partial class SpiderService
                 || result.Status != "invalid" && (result.ChapterId != item.ChapterId || result.ParagraphIndex != item.ParagraphIndex))
                 throw new SpiderException("spider_invalid_response", 502);
             var status = result.Status;
-            if (status == "saved")
+            var current = byPosition.GetValueOrDefault((item.ChapterId, item.ParagraphIndex));
+            if (status is "saved" or "conflict")
             {
-                var current = byPosition.GetValueOrDefault((item.ChapterId, item.ParagraphIndex));
-                if (current is null) status = "missing";
-                else if (current.SourceText != row.Paragraph.Remote.SourceText || current.TranslatedText != item.TranslatedText)
-                    status = "conflict";
-                else
+                status = Compare(row, current);
+                if (result.Status == "saved" && status == "conflict" && current!.TranslatedText == item.TranslatedText)
                 {
                     row.Paragraph.Remote = current;
-                    row.Paragraph.LastTarget = row.Segment.TargetText;
+                    row.Paragraph.LastTarget = pending.LocalTargets[index];
+                    status = "saved";
                 }
             }
+            row.Paragraph.Issue = status == "saved" ? null : status;
+            row.Paragraph.Observed = status == "conflict" ? current : null;
             results.Add(new(row.Segment.Id, row.Segment.Order, status));
         }
+        state.Pending = null;
         state.Results = results.ToArray();
         state.Store(binding);
         await db.SaveChangesAsync(ct);

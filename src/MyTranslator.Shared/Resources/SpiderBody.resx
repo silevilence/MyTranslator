@@ -23,4 +23,15 @@
   <data name="missing" xml:space="preserve"><value>段落不存在</value></data>
   <data name="conflict" xml:space="preserve"><value>需要核对</value></data>
   <data name="invalid" xml:space="preserve"><value>内容无效</value></data>
+  <data name="Pending" xml:space="preserve"><value>上次回写的 {0} 段尚未收到完整回执。重试会发送原批次，之后的编辑仍会保留。</value></data>
+  <data name="RetryBatch" xml:space="preserve"><value>恢复回执</value></data>
+  <data name="Remote" xml:space="preserve"><value>Spider 当前译文</value></data>
+  <data name="Local" xml:space="preserve"><value>保留本地</value></data>
+  <data name="TakeRemote" xml:space="preserve"><value>采用远端</value></data>
+  <data name="NoRemote" xml:space="preserve"><value>远端译文为空</value></data>
+  <data name="ResolveRemote" xml:space="preserve"><value>将以 Spider 的译文替换当前本地译文，改变的分段会取消确认。旧译文保留在编辑历史中。</value></data>
+  <data name="ResolveLocal" xml:space="preserve"><value>下一次回写将以刚核对的远端版本为准。本次只保留本地译文，稍后需重新选择并回写。</value></data>
+  <data name="Refreshed" xml:space="preserve"><value>远端又有变化，请重新核对。</value></data>
+  <data name="Resolved" xml:space="preserve"><value>已处理冲突。</value></data>
+  <data name="source_changed" xml:space="preserve"><value>原文已变，请核对章节</value></data>
 </root>

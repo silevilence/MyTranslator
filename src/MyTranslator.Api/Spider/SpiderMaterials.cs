@@ -27,6 +27,8 @@ internal sealed class BookParagraph
     public required RemoteParagraph Remote { get; set; }
     public Guid? SegmentId { get; set; }
     public string? LastTarget { get; set; }
+    public string? Issue { get; set; }
+    public RemoteParagraph? Observed { get; set; }
 }
 
 internal sealed partial class BookState

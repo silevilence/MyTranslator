@@ -6,7 +6,7 @@
 }
 <MudTabs MinimumTabWidth="88px" TabPanelsClass="pt-3">
     <MudTabPanel Text="@L["Body"]" Icon="@Icons.Material.Filled.Sync">
-        <SpiderBody TaskId="Summary.TaskId" Disabled="Disabled" />
+        <SpiderBody TaskId="Summary.TaskId" Disabled="Disabled" OnUpdated="OnUpdated" />
     </MudTabPanel>
     <MudTabPanel Text="@L["Terms"]" Icon="@Icons.Material.Filled.Book">
         <SpiderTerms TaskId="Summary.TaskId" />
@@ -19,4 +19,7 @@
 
     /// <summary>工作台有草稿或活动运行时禁止同步写入。</summary>
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>本地译文变化后刷新工作台。</summary>
+    [Parameter] public EventCallback OnUpdated { get; set; }
 }

@@ -31,6 +31,11 @@
 - `GET /changes` 只读本地状态，返回 `{extractionRevision,items,results}`。items 为已保存、非空且与最后同步译文不同的分段，含 segmentId、version、chapter、chapterId、paragraphIndex、order、translatedText（还原后的 Markdown）、status。status 为 ready 或最近的逐项结果，跳过段和未保存草稿不会提交。
 - `POST /segments` 传 `{extractionRevision,items:[{segmentId,version}]}`，每批 1–100 个不同分段。服务端从任务映射取得原文位置与远端版本，重新校验本地版本、占位符并还原标记，按批生成 requestId。返回更新的 changes，results 按输入顺序报告 segmentId、order、status（saved、conflict、missing 或 invalid）。仅逐段回读原文和译文相符后更新同步记录。回写不改变确认状态，不等同于整书交付。
 
+### 回执恢复与冲突
+
+- changes 增加可空 pending，包含 requestId、count。发送前在本地保存原批次，结果不明时 `POST /retry` 传 `{extractionRevision,requestId}`，按原请求编号、原顺序和原内容重发。新的本地修改仍列为待回写。待恢复时禁止新批次和修订，返回 409 `spider_receipt_pending`。已过期的批次返回 409 `spider_conflict`。
+- 对冲突项保留远端译文 remoteText、版本 remoteVersion。原文或跳过状态变化标为 source_changed，定位丢失为 missing，两者须先处理原文变更。版本冲突可调用 `POST /resolve` 传 `{extractionRevision,segmentId,version,remoteVersion,choice}`，返回最新 changes。服务端重新读远端版本，发生二次变化只更新对照信息。选 remote 用最新远端译文替换本地并记录历史，译文改变后需要重新确认。选 local 只更新同步基准，须另行回写。解决时不自动触发 AI、TM 或新一轮回写。
+
 ### 并发与错误
 
 - 以服务源、远端任务 ID、章节 ID 和从 0 开始的段落序号定位。Spider 的不透明 version 与本地提取修订、分段版本独立。保存、分段确认、翻译和审核只写本地。回写只包含用户选择的已保存内容，保留未同步项和逐项结果。回执不明时保留发送批次，重启后可原样重试。

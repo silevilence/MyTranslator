@@ -8,10 +8,14 @@ public sealed partial class SpiderTests
     private sealed partial class SpiderServer
     {
         public List<JsonElement> Sent { get; } = [];
+        public bool DropReceipt { get; set; }
+        private readonly Dictionary<Guid, object> _receipts = [];
 
         private HttpResponseMessage Save(JsonElement batch)
         {
             Sent.Add(batch);
+            var requestId = batch.GetProperty("requestId").GetGuid();
+            if (_receipts.TryGetValue(requestId, out var receipt)) return Json(receipt);
             var results = new List<object>();
             foreach (var item in batch.GetProperty("items").EnumerateArray())
             {
@@ -29,6 +33,8 @@ public sealed partial class SpiderTests
                     };
                 results.Add(new { index = results.Count, chapterId, paragraphIndex, status });
             }
+            _receipts.Add(requestId, new { results });
+            if (DropReceipt) throw new HttpRequestException();
             return Json(new { results });
         }
     }
