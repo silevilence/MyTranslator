@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MyTranslator.Api.Tests;
@@ -15,11 +16,12 @@ public sealed partial class SpiderTests
 
     private sealed partial class SpiderServer : HttpMessageHandler
     {
+        public string ExpectedOrigin { get; init; } = Origin;
         public string ValidToken { get; set; } = Token;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Assert.Equal(Origin, request.RequestUri!.GetLeftPart(UriPartial.Authority));
+            Assert.Equal(ExpectedOrigin, request.RequestUri!.GetLeftPart(UriPartial.Authority));
             var path = request.RequestUri.AbsolutePath;
             var token = request.Headers.Authorization?.Parameter;
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
@@ -47,10 +49,15 @@ public sealed partial class SpiderTests
         private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
     }
 
-    private static HttpClient Client(ApiFactory factory, SpiderServer server)
+    private static HttpClient Client(ApiFactory factory, SpiderServer server, string? allowedOrigin = null)
     {
-        var client = factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddHttpClient("Spider")
-            .ConfigurePrimaryHttpMessageHandler(() => server))).CreateClient();
+        var client = factory.WithWebHostBuilder(b =>
+        {
+            if (allowedOrigin is not null)
+                b.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                    new Dictionary<string, string?> { ["Spider:AllowedOrigins:0"] = allowedOrigin }));
+            b.ConfigureServices(s => s.AddHttpClient("Spider").ConfigurePrimaryHttpMessageHandler(() => server));
+        }).CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "sk-dev-" + new string('0', 32));
         return client;
     }
@@ -91,6 +98,19 @@ public sealed partial class SpiderTests
     {
         Assert.Equal(status, (int)response.StatusCode);
         Assert.Equal(code, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task ContainerServiceRequiresTheConfiguredSchemeHostAndPort()
+    {
+        const string service = "http://spider:3001";
+        using var factory = new ApiFactory();
+        using var client = Client(factory, new SpiderServer { ExpectedOrigin = service }, service);
+        var preview = await Post(client, Preview, new { serviceUrl = service + "/", token = Token });
+        Assert.Equal(service, preview.GetProperty("serviceUrl").GetString());
+        Assert.Equal("book-a", preview.GetProperty("remoteId").GetString());
+        foreach (var serviceUrl in new[] { "https://spider:3001", "http://spider:3000", "http://other:3001", service + "/admin" })
+            await Error(await client.PostAsJsonAsync(Preview, new { serviceUrl, token = Token }), 400, "spider_invalid_url");
     }
 
     [Fact]

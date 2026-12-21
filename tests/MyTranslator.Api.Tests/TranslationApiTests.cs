@@ -40,6 +40,27 @@ public sealed class TranslationApiTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task FileAndUrlKeepTheirOriginalFormatAfterTranslation()
+    {
+        const string page = "<html><body><p>Hello</p><pre>Keep</pre></body></html>";
+        using var html = new FileImportApiTests.StaticHtmlHandler(page);
+        using var factory = new ApiFactory("Development", null, html, new StaticTranslationProvider(
+            new Dictionary<string, string> { ["<x1>Hello</x1>"] = "<x1>你好</x1>", ["Hello <x1>world</x1>."] = "你好 <x1>世界</x1>。" }));
+        using var client = CreateClient(factory);
+        var file = await ImportMarkdownAsync(client, "Hello **world**.");
+        var response = await client.PostAsJsonAsync("/api/tasks/imports/url", new { url = "https://93.184.216.34/book.html", fileType = "html" });
+        response.EnsureSuccessStatusCode();
+        var url = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("taskId").GetGuid();
+        foreach (var (taskId, expected) in new[] { (file, "你好 **世界**。"), (url, page.Replace("Hello", "你好")) })
+        {
+            var runId = (await CreateRunAsync(client, taskId)).GetProperty("runId").GetGuid();
+            var run = await WaitForTerminalRunAsync(client, taskId, runId);
+            Assert.Equal("completed", run.GetProperty("status").GetString());
+            Assert.Equal(expected, await client.GetStringAsync($"/api/tasks/{taskId}/export"));
+        }
+    }
+
+    [Fact]
     public async Task SuccessfulRunTranslatesSegmentsAndUpdatesPublicState()
     {
         var translations = new Dictionary<string, string>

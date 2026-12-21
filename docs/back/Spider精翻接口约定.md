@@ -4,7 +4,7 @@
 
 ## 配置与连接
 
-1. 已有 Spider 后端启动前设置 `REFINED_EXTERNAL_PORT=3001`，同机部署沿用默认回环地址。新建外部执行任务并生成该任务的令牌。在「导入 → Spider 精翻」填写 `http://127.0.0.1:3001` 和令牌。
+1. 已有 Spider 后端启动前设置 `REFINED_EXTERNAL_PORT=3001`，同机部署沿用默认回环地址。新建外部执行任务并生成该任务的令牌。在「新建任务 → Spider 精翻」填写 `http://127.0.0.1:3001` 和令牌。
 2. Docker 中两个服务加入同一私有网络。Spider 容器设置 `REFINED_EXTERNAL_HOST=0.0.0.0`、`REFINED_EXTERNAL_PORT=3001`，只在私网提供此端口。若服务名为 spider，给 MyTranslator 的 api 容器设置 `Spider__AllowedOrigins__0=http://spider:3001`，在导入页填同一地址。回环地址指向 api 容器自身。跨主机请为外部端口提供 HTTPS 反向代理，管理端口保持私有。
 3. 默认允许本机回环源，其他来源须在后端 `Spider:AllowedOrigins` 中逐项指定协议、主机和端口。地址只接受 HTTP(S) 根地址，禁止重定向。外部请求仅发送对应的任务令牌。令牌只在导入和更换时通过请求体提交，服务端用 ASP.NET Core Data Protection 保护后存库，不进入响应、日志、模型请求或浏览器持久存储。容器重建需要保留密钥目录或重新输入任务令牌。
 4. `POST /api/spider/preview` 传 `{serviceUrl,token}`，按令牌列出唯一的 external 任务。返回 `{serviceUrl,remoteId,name,sourceLanguage,targetLanguage,total,completed,failed,localTaskId}`。未导入时 localTaskId 为空。只读预览不保存令牌。
@@ -24,7 +24,7 @@
 
 导入时读取全部术语，创建并绑定独立术语表。只有 confirmed 且已有译名的词条按原任务语言对进入本地术语表。按术语契约规范化后有重名或超过 500 字符的条目保留在外部清单并标为未带入，避免擅自选择译法。原有本地术语表和已有译文不变。AI 翻译、审核、规则、TM、人工保存与确认使用普通工作台契约。
 
-`GET /api/tasks/{id}/spider/terms` 返回已读取的任务词条数组，含 `id,sourceTerm,targetTerm,status,version,imported`。status 为 confirmed、pending 或 excluded。confirmed 且无译名为缺译名。imported 说明该词条是否曾带入本地表，后续手工编辑独立生效。
+`GET /api/tasks/{id}/spider/terms` 分页返回已读取的任务词条，`items` 中每项含 `id,sourceTerm,targetTerm,status,version,imported`。status 为 confirmed、pending 或 excluded。confirmed 且无译名为缺译名。imported 说明该词条是否曾带入本地表，后续手工编辑独立生效。
 
 ### 正文回写
 
@@ -40,7 +40,7 @@
 
 ### 作品信息与卷章标题
 
-- `GET /titles` 读取 Spider 最新材料，按作品、卷、章节返回 `{kind,key,version,fields:[{name,source,translation}]}` 数组。kind 为 metadata、volume、chapter。作品 key 固定为 metadata，按 title、author、description、原序 tag 展示非空来源。卷用原卷名去重和定位，章用远端 chapterId 定位。
+- `GET /titles` 读取 Spider 最新材料，按作品、卷、章节分页返回，`items` 中每项为 `{kind,key,version,fields:[{name,source,translation}]}`。kind 为 metadata、volume、chapter。作品 key 固定为 metadata，按 title、author、description、原序 tag 展示非空来源。卷用原卷名去重和定位，章用远端 chapterId 定位。
 - `POST /titles` 接受 `{kind,key,version,translations:[...]}`，按 fields 原顺序提供非空译文，标签逐项对应。先按 key、version 核对材料，再携带同一版本提交给 Spider。成功回读该项最新值。过期返回 409 `spider_conflict`，保留对照和草稿，由用户重新核对。正文及本地确认不变。
 
 ### 补译术语与段落预检

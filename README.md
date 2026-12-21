@@ -19,6 +19,16 @@
 - **配置与管理页**：AI 提供商与模型的两级管理（OpenAI 兼容接口、Ollama；密钥保存后仅掩码显示）、访问 Token 的生成/列表/撤销、浅色与深色主题切换。
 - **统一开放 API**：网页端与第三方系统使用同一套 REST API，无内外部接口之分；全部 `/api` 路由默认要求 `Authorization: Bearer` 鉴权。
 
+### 接入 Spider 精翻任务
+
+1. 启动 Spider 前设置 `REFINED_EXTERNAL_PORT=3001`。在 Spider 创建「外部执行」精翻任务，生成该任务的令牌。
+2. 在 MyTranslator 的「新建任务 → Spider 精翻」填写后端能访问的外部服务地址和任务令牌。同机可填 `http://127.0.0.1:3001`。点「预览任务」，核对任务名、语言和进度后导入。
+3. 在工作台翻译、审核和校对。已有译文会保留，AI 默认只补缺译分段，也可勾选「仅补译指定分段」。保存和确认只影响本地。
+4. 打开「Spider 同步 → 正文回写」，预览并选择要提交的译文。遇到冲突先对照两边内容，回执不明时点「恢复回执」。同一面板还可补译术语、作品资料和卷章标题，同步审核意见，预览新增或改写的章节。
+5. 在「交付核对」检查缺项。检查通过后，回到 Spider 阅读或导出整书。MyTranslator 提供的是本地正文 Markdown 快照。
+
+任务令牌失效后，点击工作台顶部文件名，在「更换任务令牌」填入同一任务的新令牌。后端直接使用 Spider 的 MCP 工具所调用的外部 HTTP 接口，MyTranslator 无需安装 Node.js。容器内的回环地址只指向当前容器，请按[连接配置](docs/back/Spider精翻接口约定.md#配置与连接)设置私网地址及允许的服务来源。验证范围见[精翻接入验收](docs/reviews/Spider精翻接入验收.md)。
+
 ### 字幕首版范围
 
 SRT 支持 UTF-8（有/无 BOM）及带 BOM 的 UTF-16 LE/BE；WebVTT 支持 UTF-8（有/无 BOM）。导出保留原编码、BOM、结构换行与无末尾换行。无法可靠识别的旧编码、损坏编码、异常时间轴或不支持的结构会明确报错。
@@ -86,7 +96,7 @@ dotnet build MyTranslator.slnx
 dotnet test MyTranslator.slnx
 ```
 
-当前共 434 个测试（`MyTranslator.Api.Tests` 230 个、`MyTranslator.Shared.Tests` 204 个）。后端测试通过 `WebApplicationFactory` 使用内存 SQLite 与替身 LLM 客户端，前端测试通过 `FakeJSRuntime` 等替身运行，均不需要外部服务或浏览器，可离线执行。
+当前共 578 个测试（`MyTranslator.Api.Tests` 335 个、`MyTranslator.Shared.Tests` 243 个）。后端测试通过 `WebApplicationFactory` 使用 SQLite、替身 LLM 客户端和本地 HTTP 替身，前端测试通过 `FakeJSRuntime` 等替身运行，均不需要外部服务或浏览器，可离线执行。
 
 ## 配置
 
@@ -99,6 +109,7 @@ dotnet test MyTranslator.slnx
 | `Review:MaxConcurrentRuns` | `4` | 审核运行并发上限 |
 | `INITIAL_TOKEN` | 无（Development 回退固定开发 Token） | `sk-` 加 32 位十六进制字符；非 Development 缺失或格式错误时启动失败 |
 | `Cors:AllowedOrigins` | 空 | 非 Development 的跨源白名单；生产部署走 nginx 同源代理，无需配置 |
+| `Spider:AllowedOrigins` | 仅回环地址 | 允许后端访问的额外 Spider 服务来源，逐项配置，如 `Spider__AllowedOrigins__0=http://spider:3001` |
 
 前端配置（`src/MyTranslator.Web/wwwroot/appsettings.json`）：
 

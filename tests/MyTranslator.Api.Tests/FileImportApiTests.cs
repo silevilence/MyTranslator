@@ -820,7 +820,7 @@ public sealed class FileImportApiTests(ApiFactory factory) : IClassFixture<ApiFa
         return destination.ToArray();
     }
 
-    private sealed class StaticHtmlHandler(string html) : HttpMessageHandler
+    internal sealed class StaticHtmlHandler(string html) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
