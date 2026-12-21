@@ -118,4 +118,10 @@
   <data name="TermsOn" xml:space="preserve"><value>注入命中的术语</value></data>
   <data name="TermsOff" xml:space="preserve"><value>不注入术语</value></data>
   <data name="Locate" xml:space="preserve"><value>定位第 {0} 段</value></data>
+  <data name="LimitScope" xml:space="preserve"><value>仅补译指定分段</value></data>
+  <data name="Orders" xml:space="preserve"><value>工作台分段号</value></data>
+  <data name="OrderHelp" xml:space="preserve"><value>多个分段号用逗号隔开，例如 1, 3, 8。</value></data>
+  <data name="InvalidOrders" xml:space="preserve"><value>请填写当前任务内不重复的分段号。</value></data>
+  <data name="CurrentOrder" xml:space="preserve"><value>添加当前分段</value></data>
+  <data name="LimitedScope" xml:space="preserve"><value>已选 {0} 段，仅翻译其中缺少译文的分段。</value></data>
 </root>

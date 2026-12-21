@@ -159,6 +159,7 @@ else if (_summary is not null)
             </div>
             <div hidden="@(_tool != "Translate")">
                     <TranslationRunPanel OnLocate="JumpAsync" Reference="_reference" Progress="_summary.Progress" Language="EffectiveLanguage" @key="(TaskId, _summary.ExtractionRevision)"
+                                         AllowSelection="@(_summary.Source?.Kind == "spider")" Current="@(() => _segmentList?.CurrentText?.Segment)"
                                          TaskId="TaskId"
                                          ExtractionRevision="_summary.ExtractionRevision"
                                          ExternalBusy="_applying || _reviewRunActive || _editorDirty || _referenceBlocked || _reference is null"

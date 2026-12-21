@@ -40,7 +40,7 @@ public class TranslationRunServiceTests
     }
 
     [Fact]
-    public async Task CreateRunAsync_思考等级随请求发送()
+    public async Task CreateRunAsync_思考等级和选段随请求发送()
     {
         string? body = null;
         var service = Create(request =>
@@ -48,9 +48,10 @@ public class TranslationRunServiceTests
             body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
             return JsonResponse(HttpStatusCode.Accepted, CreateRun());
         }, out _);
-        await service.CreateRunAsync(TaskId, 1, null, "zh-CN", reasoningEffort: "high");
+        await service.CreateRunAsync(TaskId, 1, null, "zh-CN", reasoningEffort: "high", segmentOrders: [1, 4]);
         using var json = JsonDocument.Parse(body!);
         Assert.Equal("high", json.RootElement.GetProperty("reasoningEffort").GetString());
+        Assert.Equal([1, 4], json.RootElement.GetProperty("segmentOrders").EnumerateArray().Select(e => e.GetInt32()));
     }
 
     [Fact]

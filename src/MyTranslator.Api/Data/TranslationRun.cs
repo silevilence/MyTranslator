@@ -22,6 +22,7 @@ public sealed class TranslationRun
     public string? ActivityJson { get; set; }
     public int TotalSegments { get; set; }
     public int SelectedSegments { get; set; }
+    public string? SegmentOrdersJson { get; set; }
     public int SkippedExistingSegments { get; set; }
     public int ProcessedSegments { get; set; }
     public int SucceededSegments { get; set; }

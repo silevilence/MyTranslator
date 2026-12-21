@@ -129,13 +129,21 @@ public static class TranslationEndpoints
                 throw new TranslationRequestException("invalid_reasoning_effort", "Reasoning effort must be a string.", StatusCodes.Status400BadRequest);
             reasoningEffort = reasoning.GetString();
         }
+        int[]? orders = null;
+        if (body.TryGetProperty("segmentOrders", out var scope) && scope.ValueKind != JsonValueKind.Null)
+        {
+            if (scope.ValueKind != JsonValueKind.Array ||
+                scope.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.Number || !item.TryGetInt32(out _)))
+                throw new TranslationRequestException("invalid_segment_selection", "Expected an array of segment orders.", StatusCodes.Status400BadRequest);
+            orders = scope.EnumerateArray().Select(item => item.GetInt32()).ToArray();
+        }
         return new CreateTranslationRunRequest(
             revisionValue,
             sourceLanguage,
             target.GetString(),
             providerId,
             modelId,
-            reasoningEffort);
+            reasoningEffort, orders);
     }
 
     private static Guid? ParseOptionalId(JsonElement body, string property)

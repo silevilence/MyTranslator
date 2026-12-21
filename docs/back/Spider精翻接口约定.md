@@ -67,6 +67,8 @@
 - `POST /source` 以 mode 为 `revise`、chapterIds 为空数组时，同步全部原文变化（含增删章和调序）。旧章内原文及跳过状态相同且能唯一对应的段落保留本地译文和确认状态，更新远端版本。两侧译文同时有变时保留本地内容并标记冲突。对新增、改写和歧义段按新材料导入，旧译和旧审核意见留作核对，旧检查结果不再适用。若应用后没有可译分段则返回 422 `spider_invalid_data`，原任务保持不变。
 - `GET /archive` 只查本地旧译，无需 Spider 在线。每项含 extractionRevision、chapterId、chapter、paragraphIndex、sourceText、translatedText、confirmed。受影响章节原有本地审核意见在 `GET /reviews` 标记为 stale，不可再提交。工作台分段历史 action 新增 `source_revision`，表示审核后原文章节有变化。仅按修订后的新序号继续回写，旧版本不得使用。以上操作均不改变 Spider 书库原文。
 
+在 Spider 工作台可按当前分段或多个分段序号补译。使用 [AI 翻译接口](AI 翻译接口约定.md) 的 `segmentOrders`，分段序号从 1 开始，独立于各章内的 Spider 段落序号。原文修订后须重新选段。
+
 ### 正文提交限制
 
 - 正文 JSON 按 Spider 的 8 MiB 请求上限预检，超限或收到外部 413 返回 413 `spider_batch_too_large`，允许改选较小批次，不产生待恢复回执。回执未知与明确拒收分开处理。

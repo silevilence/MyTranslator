@@ -42,7 +42,8 @@ public class TranslationRunService : RunApiClientBase
         Guid? providerId = null,
         Guid? modelId = null,
         CancellationToken cancellationToken = default,
-        string? reasoningEffort = null)
+        string? reasoningEffort = null,
+        int[]? segmentOrders = null)
     {
         var body = JsonSerializer.Serialize(
             new
@@ -53,6 +54,7 @@ public class TranslationRunService : RunApiClientBase
                 providerId,
                 modelId,
                 reasoningEffort,
+                segmentOrders,
             },
             ImportJson.Options);
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiUrl("/api/tasks/")}{taskId}/translation-runs")

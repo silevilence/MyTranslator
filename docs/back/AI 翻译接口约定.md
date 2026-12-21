@@ -10,6 +10,8 @@
 
 ## 1. 范围与接口原则
 
+创建运行可选传 `segmentOrders`，为本次提取修订内从 1 开始的分段序号数组，仅补译其中没有译文的分段。省略或 null 沿用全任务补译。空数组、重复或不存在的序号返回 400 `invalid_segment_selection`，禁止回退至全量。指定范围和提取修订一并持久化，恢复和重试批次仍遵守范围。selection.totalSegments 和 skippedExistingSegments 统计指定范围（未指定时为全任务）。范围内无缺译时返回 409 `no_segments_to_translate`，不改变范围外分段。
+
 - AI 翻译是任务上的异步运行资源。调用方创建翻译运行后通过 REST 轮询进度，不保持长连接，也不使用仅供内部前端调用的接口。
 - 每次运行只选择 `targetText = null` 的未翻译分段。已有译文和已确认分段不得被 AI 覆盖。
 - LLM 的 BaseUrl、Key 和模型由服务端配置；请求不得提交供应商密钥，响应也不得暴露密钥或供应商原始响应。
@@ -175,7 +177,7 @@ Retry-After: 1
 |---|---|
 | `providerId` | 解析后实际使用的提供商 ID；运行创建成功后恒非空 |
 | `modelId` | 解析后实际使用的模型条目 ID；运行创建成功后恒非空 |
-| `selection.totalSegments` | 当前提取修订内全部可译分段数 |
+| `selection.totalSegments` | 当前提取修订内本次指定范围的可译分段数，默认整个任务 |
 | `selection.selectedSegments` | 创建时 `targetText = null` 的分段数；本次运行的固定工作量 |
 | `selection.skippedExistingSegments` | 创建时已有非空白译文的分段数，包括 `translated` 和 `confirmed` |
 | `progress.processedSegments` | 已进入成功或失败终态的本次选中分段数 |
@@ -392,7 +394,7 @@ LLM 返回的批次结构整体可解析且分段 ID 集合匹配后，后端按
 |---|---|---|---|
 | 创建成功 | `queued` | `processing` | 尚未变化 |
 | 后台开始 | `processing` | `processing` | 分批写入成功译文 |
-| 所有选中分段成功 | `completed` | `completed` | 新译文均为 `translated` |
+| 所有选中分段成功 | `completed` | 全任务均有译文为 `completed`，范围外仍有缺译为 `created` | 新译文均为 `translated` |
 | 部分分段失败 | `partial_failed` | `failed` | 成功译文保留，失败分段仍为 `targetText = null` |
 | 全部分段失败或运行中断 | `failed` | `failed` | 已提交结果保留；未成功分段不变 |
 | 失败后重试成功且全部分段已有译文 | 新运行 `completed` | `completed` | 旧运行保留到重新提取前 |

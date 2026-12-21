@@ -79,6 +79,15 @@ public sealed class TranslationRunService(
                 StatusCodes.Status422UnprocessableEntity);
         }
 
+        var scope = task.Segments;
+        if (request.SegmentOrders is { } orders)
+        {
+            var requested = orders.ToHashSet();
+            scope = task.Segments.Where(s => requested.Contains(s.Order)).ToList();
+            if (orders.Length == 0 || scope.Count != orders.Length)
+                throw Problem("invalid_segment_selection", "Choose existing segments once.", StatusCodes.Status400BadRequest);
+        }
+
         AiSelection selection;
         try
         {
@@ -101,10 +110,10 @@ public sealed class TranslationRunService(
              (sourceLanguage is not null && TranslationLanguageNames.Find(sourceLanguage) is null)))
             throw Problem("unsupported_language_pair", "Cannot resolve a full language name.", StatusCodes.Status422UnprocessableEntity);
 
-        var selectedSegments = task.Segments.Count(segment => segment.TargetText is null);
+        var selectedSegments = scope.Count(segment => segment.TargetText is null);
         if (selectedSegments == 0)
         {
-            task.Status = TranslationTaskStatus.Completed;
+            if (task.Segments.All(s => s.TargetText is not null)) task.Status = TranslationTaskStatus.Completed;
             await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             throw Problem(
@@ -131,9 +140,10 @@ public sealed class TranslationRunService(
                 await database.Terms.AsNoTracking().Where(term => term.GlossaryId == task.GlossaryId &&
                     term.SourceLanguage == sourceLanguage && term.TargetLanguage == targetLanguage)
                     .OrderBy(term => term.Id).ToArrayAsync(cancellationToken)),
-            TotalSegments = task.Segments.Count,
+            TotalSegments = scope.Count,
+            SegmentOrdersJson = request.SegmentOrders is null ? null : JsonSerializer.Serialize(request.SegmentOrders),
             SelectedSegments = selectedSegments,
-            SkippedExistingSegments = task.Segments.Count - selectedSegments,
+            SkippedExistingSegments = scope.Count - selectedSegments,
             CreatedAt = now
         };
         task.Status = TranslationTaskStatus.Processing;

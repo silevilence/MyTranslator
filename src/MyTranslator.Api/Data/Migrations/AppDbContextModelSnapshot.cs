@@ -602,6 +602,7 @@ namespace MyTranslator.Api.Data.Migrations
 
             modelBuilder.Entity("MyTranslator.Api.Data.TranslationRun", b =>
                 {
+                    b.Property<string>("SegmentOrdersJson").HasColumnType("TEXT");
                     b.Property<string>("TermSnapshotJson").IsRequired().HasColumnType("TEXT");
                     b.Property<string>("BackgroundInformation").HasColumnType("TEXT");
                     b.Property<string>("TranslationMessageFormat").IsRequired().ValueGeneratedOnAdd().HasMaxLength(40).HasColumnType("TEXT").HasDefaultValue("general");

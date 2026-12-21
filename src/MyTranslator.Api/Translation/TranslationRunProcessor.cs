@@ -30,11 +30,12 @@ public sealed class TranslationRunProcessor(
         run.StartedAt = DateTimeOffset.UtcNow;
         await database.SaveChangesAsync(cancellationToken);
 
+        var orders = run.SegmentOrdersJson is null ? null : JsonSerializer.Deserialize<int[]>(run.SegmentOrdersJson);
         while (true)
         {
             var configuration = await LoadConfigurationAsync(run, cancellationToken);
             var segments = await LoadNextBatchAsync(
-                run,
+                run, orders,
                 TranslationMessageFormats.IsSpecialized(run.TranslationMessageFormat) ? 1 :
                     configuration?.Provider.BatchSize ?? AiProviderRuntimeSettings.DefaultBatchSize,
                 cancellationToken);
@@ -86,6 +87,7 @@ public sealed class TranslationRunProcessor(
 
     private async Task<IReadOnlyList<SegmentWork>> LoadNextBatchAsync(
         TranslationRun run,
+        int[]? orders,
         int batchSize,
         CancellationToken cancellationToken)
     {
@@ -93,8 +95,9 @@ public sealed class TranslationRunProcessor(
             .Where(failure => failure.RunId == run.Id)
             .Select(failure => failure.SegmentId);
         var task = await database.TranslationTasks.AsNoTracking().SingleAsync(task => task.Id == run.TaskId, cancellationToken);
-        var segments = await database.TranslationSegments
-            .AsNoTracking()
+        var candidates = database.TranslationSegments.AsNoTracking();
+        if (orders is not null) candidates = candidates.Where(segment => orders.Contains(segment.Order));
+        var segments = await candidates
             .Where(segment =>
                 segment.TaskId == run.TaskId &&
                 segment.TargetText == null &&
@@ -507,7 +510,9 @@ public sealed class TranslationRunProcessor(
         if (run.FailedSegments == 0)
         {
             run.Status = TranslationRunStatus.Completed;
-            task.Status = TranslationTaskStatus.Completed;
+            var unfinished = run.SegmentOrdersJson is not null && await database.TranslationSegments
+                .AnyAsync(s => s.TaskId == run.TaskId && s.TargetText == null, cancellationToken);
+            task.Status = unfinished ? TranslationTaskStatus.Created : TranslationTaskStatus.Completed;
         }
         else
         {

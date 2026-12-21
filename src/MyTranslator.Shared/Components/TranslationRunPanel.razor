@@ -26,7 +26,27 @@
     }
 
     <MudPaper Outlined="true" Elevation="0" Class="pa-4 mt-4">
-        @if (Progress is { } counts)
+        @if (AllowSelection)
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudCheckBox T="bool" Dense="true" Label="@Localizer["LimitScope"]" @bind-Value="_limited" Disabled="CreateDisabled" />
+                @if (_limited)
+                {
+                    <MudTextField T="string" Label="@Localizer["Orders"]" HelperText="@Localizer["OrderHelp"]"
+                                  Variant="Variant.Outlined" Immediate="true" Disabled="CreateDisabled"
+                                  Error="@(_orders.Length > 0 && Selection.Length == 0)" ErrorText="@Localizer["InvalidOrders"]"
+                                  Value="@_orders" ValueChanged="value => _orders = value ?? string.Empty" />
+                    <MudButton Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                               Disabled="@(CreateDisabled || Current?.Invoke() is not { TargetText: null })"
+                               OnClick="AddCurrent">@Localizer["CurrentOrder"]</MudButton>
+                }
+            </MudStack>
+        }
+        @if (_limited)
+        {
+            <MudText Typo="Typo.body1" role="status">@Localizer["LimitedScope", Selection.Length]</MudText>
+        }
+        else if (Progress is { } counts)
         {
             <MudText Typo="Typo.body1">@Localizer["Scope", counts.TotalSegments - counts.CompletedSegments, counts.CompletedSegments]</MudText>
         }
@@ -228,6 +248,31 @@
     [Parameter] public EventCallback<int> OnLocate { get; set; }
     /// <summary>本次运行范围的任务计数。</summary>
     [Parameter] public TaskProgress? Progress { get; set; }
+    /// <summary>是否显示按当前提取修订的分段序号补译。</summary>
+    [Parameter] public bool AllowSelection { get; set; }
+    /// <summary>添加分段时读取工作台选中的分段。</summary>
+    [Parameter] public Func<Segment?>? Current { get; set; }
+    private bool _limited;
+    private string _orders = "";
+    private int[] Selection
+    {
+        get
+        {
+            var result = new HashSet<int>();
+            foreach (var part in _orders.Split(',', '，'))
+            {
+                if (!int.TryParse(part, out var order) || order < 1 || order > Progress?.TotalSegments || !result.Add(order))
+                    return [];
+            }
+            return result.Order().ToArray();
+        }
+    }
+
+    private void AddCurrent()
+    {
+        if (Current?.Invoke() is not { TargetText: null } segment || Selection.Contains(segment.Order)) return;
+        _orders = string.IsNullOrWhiteSpace(_orders) ? segment.Order.ToString() : $"{_orders}, {segment.Order}";
+    }
     /// <summary>已保存的参考资料。</summary>
     [Parameter] public TaskReference? Reference { get; set; }
     private const int FailurePageSize = 200;
@@ -259,7 +304,7 @@
     public required int ExtractionRevision { get; set; }
 
     /// <summary>翻译按钮禁用条件：创建中、本地活动运行或他方活动互斥运行。</summary>
-    private bool CannotStart => CreateDisabled || !Language.CanRun || _picker?.CanStart != true;
+    private bool CannotStart => CreateDisabled || !Language.CanRun || _picker?.CanStart != true || _limited && Selection.Length == 0;
     private bool CreateDisabled => _creating || HasActiveRun || ExternalBusy;
 
     /// <summary>按钮提交中 spinner（§3 反馈分级：提交期间按钮 loading）。</summary>
@@ -454,7 +499,8 @@
                 Language.TargetLanguage!,
                 _picker?.SelectedProviderId,
                 _picker?.SelectedModelId,
-                reasoningEffort: _reasoningEffort == "default" ? null : _reasoningEffort);
+                reasoningEffort: _reasoningEffort == "default" ? null : _reasoningEffort,
+                segmentOrders: _limited ? Selection : null);
             Snackbar.Add(Localizer["RunStarted"], Severity.Info);
             await OnCreateSucceededAsync(poll.Run, poll.RetryAfterSeconds);
         }

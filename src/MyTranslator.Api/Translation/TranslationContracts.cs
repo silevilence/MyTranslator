@@ -6,7 +6,8 @@ public sealed record CreateTranslationRunRequest(
     string? TargetLanguage,
     Guid? ProviderId,
     Guid? ModelId,
-    string? ReasoningEffort = null);
+    string? ReasoningEffort = null,
+    int[]? SegmentOrders = null);
 
 public sealed record TranslationRunSelection(
     int TotalSegments,
