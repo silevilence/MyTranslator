@@ -20,8 +20,8 @@
                 <MudTd>@context.SourceTerm</MudTd>
                 <MudTd>
                     <MudTextField T="string" Immediate="true" Label="@L["For", context.SourceTerm]" Margin="Margin.Dense"
-                                  Disabled="@(Busy || _results.ContainsKey(context.Id))" Value="@_drafts.GetValueOrDefault(context.Id)"
-                                  ValueChanged="value => _drafts[context.Id] = value ?? string.Empty" />
+                                  Disabled="@(Busy || _results.GetValueOrDefault(context.Id) is "saved" or "missing" or "conflict")"
+                                  Value="@_drafts.GetValueOrDefault(context.Id)" ValueChanged="value => Edit(context.Id, value)" />
                 </MudTd>
                 <MudTd>
                     @if (_results.TryGetValue(context.Id, out var status))
@@ -51,7 +51,13 @@
     private readonly Dictionary<string, string> _drafts = [];
     private readonly Dictionary<string, string> _results = [];
     private IEnumerable<SpiderTerm> Pending => Terms.Where(t => !_results.ContainsKey(t.Id)
-        && !string.IsNullOrWhiteSpace(_drafts.GetValueOrDefault(t.Id)));
+        && !string.IsNullOrWhiteSpace(_drafts.GetValueOrDefault(t.Id))).Take(100);
+
+    private void Edit(string id, string? text)
+    {
+        _drafts[id] = text ?? string.Empty;
+        if (_results.GetValueOrDefault(id) == "invalid") _results.Remove(id);
+    }
 
     protected override bool Dirty => _drafts.Any(d => !string.IsNullOrWhiteSpace(d.Value) && _results.GetValueOrDefault(d.Key) != "saved");
     protected override string CancelTitle => L["Close"];

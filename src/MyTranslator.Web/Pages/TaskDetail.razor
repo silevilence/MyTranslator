@@ -220,6 +220,7 @@ else if (_summary is not null)
                                FileType="@_summary.FileType" SourceFiles="_summary.Files"
                                Language="EffectiveLanguage" Busy="_applying || _translationRunActive || _reviewRunActive"
                                OnSaved="LoadAsync" OnRevisionChanged="OnSegmentsRevisionChanged"
+                               OnCurrentChanged="@(_tool == "Spider" ? EventCallback.Factory.Create(this, StateHasChanged) : default)"
                                OnDirtyChanged="dirty => _editorDirty = dirty" />
     </section>
 }

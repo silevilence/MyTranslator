@@ -51,10 +51,10 @@
         }
     </div>
     <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
-        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(0)">@L["Body"]</MudButton>
-        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(1)">@L["Terms"]</MudButton>
-        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(2)">@L["Titles"]</MudButton>
-        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(4)">@L["Reviews"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(SpiderWorkspace.Tab.Body)">@L["Body"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(SpiderWorkspace.Tab.Terms)">@L["Terms"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(SpiderWorkspace.Tab.Titles)">@L["Titles"]</MudButton>
+        <MudButton Color="Color.Primary" OnClick="() => OnOpen.InvokeAsync(SpiderWorkspace.Tab.Reviews)">@L["Reviews"]</MudButton>
     </MudStack>
 </MudStack>
 
@@ -63,7 +63,7 @@
     [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }
 
     /// <summary>切换到处理缺项的面板。</summary>
-    [Parameter] public EventCallback<int> OnOpen { get; set; }
+    [Parameter] public EventCallback<SpiderWorkspace.Tab> OnOpen { get; set; }
 
     private TaskSummary? _summary;
     private SpiderCompletion? _result;

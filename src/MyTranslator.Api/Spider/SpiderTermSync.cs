@@ -50,8 +50,7 @@ internal sealed partial class SpiderService
         {
             var keys = (await db.Terms.Where(t => t.GlossaryId == state.GlossaryId)
                 .Select(t => t.SourceTermKey).ToListAsync(ct)).ToHashSet();
-            var duplicates = state.Terms.Where(t => t.Status == "confirmed")
-                .GroupBy(t => TermText.SourceKey(t.SourceTerm.Trim().Normalize()))
+            var duplicates = TranslatedTerms(state.Terms)
                 .Where(g => g.Count() > 1).Select(g => g.Key);
             keys.UnionWith(duplicates);
             for (var i = 0; i < state.Terms.Length; i++)
@@ -72,6 +71,7 @@ internal sealed partial class SpiderService
 
     public async Task<SpiderMatches> CheckTermsAsync(Guid taskId, SpiderTermCheck request, CancellationToken ct)
     {
+        await using var operation = Lock(taskId);
         var binding = await BindingAsync(taskId, ct);
         var task = await LoadBookAsync(taskId, ct, request.ExtractionRevision);
         if (!BookState.Read(binding).Rows(task).TryGetValue(request.SegmentId, out var row)

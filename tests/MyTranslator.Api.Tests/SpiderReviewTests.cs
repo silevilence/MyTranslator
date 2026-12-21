@@ -52,7 +52,7 @@ public sealed partial class SpiderTests
         await SpecializedTestApi.Wait(client, id, run.GetProperty("runId").GetGuid(), "review-runs");
         var original = (await Segments(client, id))[0];
         var path = task + "/spider/reviews";
-        async Task<JsonElement[]> Read() => (await client.GetFromJsonAsync<JsonElement[]>(path))!;
+        Task<JsonElement[]> Read() => ListItems(client, path);
         var rows = await Read();
         Assert.Equal(3, rows.Length);
         Assert.Contains(rows, r => r.GetProperty("paragraphIndices").GetArrayLength() == 0);

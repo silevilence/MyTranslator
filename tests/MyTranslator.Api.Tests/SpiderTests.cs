@@ -64,6 +64,29 @@ public sealed partial class SpiderTests
         return JsonSerializer.Deserialize<JsonElement>(json);
     }
 
+    private static async Task<JsonElement[]> ListItems(HttpClient client, string path) =>
+        (await client.GetFromJsonAsync<JsonElement>(path)).GetProperty("items").EnumerateArray().ToArray();
+
+    [Fact]
+    public async Task PagedListsRejectMixedOrExpiredCursors()
+    {
+        using var factory = new ApiFactory();
+        var server = new SpiderServer();
+        using var client = Client(factory, server);
+        var path = $"/api/tasks/{await ImportBook(client)}/spider/";
+        var terms = path + "terms?live=true&limit=2";
+        var page = await client.GetFromJsonAsync<JsonElement>(terms);
+        var cursor = page.GetProperty("nextCursor").GetString();
+        Assert.Equal(2, page.GetProperty("items").GetArrayLength());
+        var next = await client.GetFromJsonAsync<JsonElement>(terms + "&cursor=" + cursor);
+        Assert.Equal(JsonValueKind.Null, next.GetProperty("nextCursor").ValueKind);
+        Assert.Equal("c", next.GetProperty("items")[0].GetProperty("id").GetString());
+        await Error(await client.GetAsync(path + "titles?cursor=" + cursor), 400, "invalid_cursor");
+        await Error(await client.GetAsync(path + "terms?limit=0"), 400, "invalid_pagination");
+        server.Terms[1] = server.Terms[1] with { TargetTerm = "樱" };
+        await Error(await client.GetAsync(terms + "&cursor=" + cursor), 400, "invalid_cursor");
+    }
+
     private static async Task Error(HttpResponseMessage response, int status, string code)
     {
         Assert.Equal(status, (int)response.StatusCode);

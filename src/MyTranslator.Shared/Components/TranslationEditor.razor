@@ -180,6 +180,9 @@
     [Parameter] public EventCallback OnRevisionChanged { get; set; }
     /// <summary>脏草稿阻止宿主发起翻译/重提取等操作。</summary>
     [Parameter] public EventCallback<bool> OnDirtyChanged { get; set; }
+    /// <summary>通知已打开的外部面板重新核对当前分段和草稿。</summary>
+    [Parameter] public EventCallback OnCurrentChanged { get; set; }
+    private (Segment Segment, string? Draft)? _reportedText;
 
     private readonly string _elementId = "editor-" + Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _lifetime = new();
@@ -351,6 +354,11 @@
         ? RefreshDiagnosticsAsync() : Task.CompletedTask;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (OnCurrentChanged.HasDelegate && _reportedText != CurrentText)
+        {
+            _reportedText = CurrentText;
+            await OnCurrentChanged.InvokeAsync();
+        }
         if (firstRender || !_splitAttached && !_loading)
         {
             await Js.InvokeVoidAsync("mtEditor.attach", _elementId);

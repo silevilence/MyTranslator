@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using MyTranslator.Contracts;
 using MyTranslator.Shared.Services;
 
 namespace MyTranslator.Shared.Components;
@@ -27,19 +28,45 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
     [Inject] private ApiErrorMessageProvider Errors { get; set; } = null!;
 
     private readonly CancellationTokenSource _lifetime = new();
-    protected CancellationToken Lifetime => _lifetime.Token;
+    protected SpiderPanelBase() => Lifetime = _lifetime.Token;
+    protected CancellationToken Lifetime { get; }
     protected bool Busy { get; private set; }
     protected string? Error { get; private set; }
+    protected string? NextCursor { get; private set; }
 
     protected async Task<T> SendAsync<T>(string path, object? body = null)
     {
-        var ct = _lifetime.Token;
+        var ct = Lifetime;
+        ct.ThrowIfCancellationRequested();
         var result = await Client.RequestAsync<T>($"tasks/{TaskId}/spider/{path}", body, ct);
         ct.ThrowIfCancellationRequested();
         return result;
     }
 
-    protected async Task RunAsync(Func<Task> action)
+    protected async Task<T[]> ReadPageAsync<T>(string path, T[]? previous = null)
+    {
+        var cursor = previous is null ? null : NextCursor;
+        var separator = path.Contains('?') ? '&' : '?';
+        var url = $"{path}{separator}limit=200" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor));
+        var page = await SendAsync<SpiderPage<T>>(url);
+        NextCursor = page.NextCursor;
+        return previous is null ? page.Items : [.. previous, .. page.Items];
+    }
+
+    protected async Task<T?> FindRowAsync<T>(string path, Func<T, bool> match) where T : class
+    {
+        T[]? rows = null;
+        do
+        {
+            rows = await ReadPageAsync(path, rows);
+            if (rows.FirstOrDefault(match) is { } row) return row;
+        } while (NextCursor is not null);
+        return null;
+    }
+
+    protected void ClearError() => Error = null;
+
+    protected async Task RunAsync(Func<Task> action, Func<bool>? isCurrent = null)
     {
         if (Busy || _lifetime.IsCancellationRequested) return;
         Busy = true;
@@ -48,7 +75,7 @@ public abstract class SpiderPanelBase : ComponentBase, IDisposable
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception ex) when (ex is ApiErrorException or HttpRequestException or OperationCanceledException)
         {
-            Error = Errors.ForException(ex);
+            if (!Lifetime.IsCancellationRequested && (isCurrent?.Invoke() ?? true)) Error = Errors.ForException(ex);
         }
         finally { Busy = false; }
     }

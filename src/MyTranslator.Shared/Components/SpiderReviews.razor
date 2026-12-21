@@ -74,6 +74,10 @@
                     </MudTd>
                 </RowTemplate>
             </MudTable>
+            @if (NextCursor is not null)
+            {
+                <MudButton OnClick="MoreAsync" Disabled="Busy">@L["More"]</MudButton>
+            }
         }
     </div>
 </MudStack>
@@ -83,7 +87,8 @@
     [Parameter] public int Revision { get; set; }
     private SpiderReview[]? _rows;
     protected override Task OnInitializedAsync() => LoadAsync();
-    private Task LoadAsync() => RunAsync(async () => _rows = await SendAsync<SpiderReview[]>("reviews"));
+    private Task LoadAsync() => RunAsync(async () => _rows = await ReadPageAsync<SpiderReview>("reviews"));
+    private Task MoreAsync() => RunAsync(async () => _rows = await ReadPageAsync("reviews", _rows));
 
     private Task PublishAsync(SpiderReview row) => RunAsync(async () =>
     {
@@ -91,6 +96,7 @@
         if (!await ConfirmAsync(L["Publish"], L["Confirm"])) return;
         var saved = await SendAsync<SpiderReview>("reviews", new PublishReview(Revision, id));
         Replace(row, saved);
+        if (NextCursor is not null) _rows = await ReadPageAsync<SpiderReview>("reviews");
     });
 
     private async Task DecideAsync(SpiderReview row)
@@ -99,7 +105,11 @@
         {
             { d => d.Item, row }, { d => d.TaskId, TaskId }, { d => d.Revision, Revision }
         }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small, BackdropClick = false, CloseOnEscapeKey = false });
-        if (await dialog.Result is { Canceled: false, Data: SpiderReview saved }) Replace(row, saved);
+        if (await dialog.Result is { Canceled: false, Data: SpiderReview saved } && !Lifetime.IsCancellationRequested)
+        {
+            Replace(row, saved);
+            if (NextCursor is not null) await LoadAsync();
+        }
     }
 
     private void Replace(SpiderReview row, SpiderReview saved)

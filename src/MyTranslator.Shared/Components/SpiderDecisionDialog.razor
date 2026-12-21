@@ -55,8 +55,7 @@
 
     private Task RefreshAsync() => RunAsync(async () =>
     {
-        var rows = await SendAsync<SpiderReview[]>("reviews");
-        if (rows.SingleOrDefault(r => r.RemoteId == Item.RemoteId) is { } current) _current = current;
+        if (await FindRowAsync<SpiderReview>("reviews", r => r.RemoteId == Item.RemoteId) is { } current) _current = current;
     });
 
     private Task SaveAsync() => RunAsync(async () =>

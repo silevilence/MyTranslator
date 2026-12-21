@@ -69,8 +69,7 @@
 
     private Task RefreshAsync() => RunAsync(async () =>
     {
-        var rows = await SendAsync<SpiderTitle[]>("titles");
-        var latest = rows.SingleOrDefault(r => r.Kind == Item.Kind && r.Key == Item.Key);
+        var latest = await FindRowAsync<SpiderTitle>("titles", r => r.Kind == Item.Kind && r.Key == Item.Key);
         _moved = latest is null || !latest.Fields.Select(f => (f.Name, f.Source))
             .SequenceEqual(Item.Fields.Select(f => (f.Name, f.Source)));
         if (!_moved) _current = latest!;

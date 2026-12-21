@@ -12,6 +12,8 @@
 
 ## 同步边界
 
+`GET /terms`、`GET /titles`、`GET /reviews`、`GET /archive` 的列表统一返回 `{items,nextCursor}`。可传 `limit`（1–200，默认 100）和不透明的 `cursor`，末页 nextCursor 为空。游标绑定任务、资源、筛选与该批列表快照，跨列表使用或内容变化须从首页重读。无效页长返回 400 `invalid_pagination`，无效游标返回 400 `invalid_cursor`。正文回执、变更预览和交付检查是完整的单次核对结果。
+
 ### 导入正文
 
 `POST /api/tasks/imports/spider` 传 `{serviceUrl,token,remoteId}`，再次比对授权任务，拉取完整材料并原子保存，返回标准任务摘要。服务与远端 ID 已存在时返回 409 `spider_already_imported`，可从预览打开已有任务。语言对按 AI 翻译契约规范化，摘要增量字段 `sourceLanguage` 与 `targetLanguage` 作为该任务初始语言。已有有效本地偏好优先。

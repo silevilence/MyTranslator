@@ -47,7 +47,7 @@ public sealed partial class SpiderTests
         using var factory = new ApiFactory();
         using var client = Client(factory, server);
         var path = $"/api/tasks/{await ImportBook(client)}/spider/titles";
-        var titles = await client.GetFromJsonAsync<JsonElement[]>(path);
+        var titles = await ListItems(client, path);
         Assert.Equal(4, titles!.Length);
         await Post(client, path, new { kind = "volume", key = "巻一", version = "v1", translations = new[] { "第一卷" } });
         Assert.Equal("第一卷", server.Volume);

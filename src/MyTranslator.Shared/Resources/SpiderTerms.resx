@@ -27,4 +27,5 @@
   <data name="LabelDraft" xml:space="preserve"><value>草稿预检</value></data>
   <data name="LabelRemote" xml:space="preserve"><value>远端已保存译文</value></data>
   <data name="DraftHelp" xml:space="preserve"><value>预检会把当前段的草稿发送给 Spider 检查用词，不保存译文。</value></data>
+  <data name="More" xml:space="preserve"><value>加载更多</value></data>
 </root>

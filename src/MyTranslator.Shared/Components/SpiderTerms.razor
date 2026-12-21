@@ -39,7 +39,7 @@
         }
         @if (Error is not null)
         {
-            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+            <ErrorBanner Message="@Error" OnRetry="RetryAsync" />
         }
         @if (Busy)
         {
@@ -74,6 +74,10 @@
                 </RowTemplate>
             </MudTable>
         }
+        @if (NextCursor is not null && !Busy)
+        {
+            <MudButton OnClick="MoreAsync">@L["More"]</MudButton>
+        }
     </div>
 </MudStack>
 
@@ -88,37 +92,66 @@
     private SpiderTerm[]? _terms;
     private bool _missingOnly, _checkedDraft;
     private int _checkedOrder;
+    private (Segment Segment, string? Draft)? _checked;
+    private int _generation;
     private SpiderMatch[]? _matches;
     private IEnumerable<SpiderTerm> Missing => (_terms ?? []).Where(t => Status(t) == "Missing");
 
     protected override Task OnInitializedAsync() => LoadAsync();
+    protected override void OnParametersSet()
+    {
+        if (_checked.HasValue && _checked != Current())
+        {
+            _generation++;
+            _checked = null;
+            _matches = null;
+            ClearError();
+        }
+    }
+
     private Task LoadAsync() => RunAsync(async () =>
     {
+        _checked = null;
         _matches = null;
-        _terms = await SendAsync<SpiderTerm[]>("terms?live=true");
+        _terms = await ReadPageAsync<SpiderTerm>("terms?live=true");
     });
 
-    private Task CheckAsync(bool draft) => RunAsync(async () =>
+    private Task MoreAsync() => RunAsync(async () =>
     {
-        if (Current() is not { } current || draft && current.Draft is null) return;
+        _checked = null;
         _matches = null;
-        var request = new SpiderTermCheck(Revision, current.Segment.Id, current.Segment.Version, draft ? current.Draft : null);
-        var response = await SendAsync<SpiderMatches>("term-check", request);
-        if (Current() != current) return;
-        _checkedOrder = current.Segment.Order;
-        _checkedDraft = draft;
-        _matches = response.Matches;
+        _terms = await ReadPageAsync("terms?live=true", _terms);
     });
+
+    private Task RetryAsync() => _checked.HasValue ? CheckAsync(_checkedDraft) : LoadAsync();
+
+    private Task CheckAsync(bool draft)
+    {
+        if (Busy || Current() is not { } current || draft && current.Draft is null) return Task.CompletedTask;
+        var generation = ++_generation;
+        bool IsCurrent() => generation == _generation && Current() == current;
+        return RunAsync(async () =>
+        {
+            _checked = current;
+            _checkedDraft = draft;
+            _matches = null;
+            var request = new SpiderTermCheck(Revision, current.Segment.Id, current.Segment.Version, draft ? current.Draft : null);
+            var response = await SendAsync<SpiderMatches>("term-check", request);
+            if (!IsCurrent()) return;
+            _checkedOrder = current.Segment.Order;
+            _matches = response.Matches;
+        }, IsCurrent);
+    }
 
     private async Task TranslateAsync()
     {
         var dialog = await Dialogs.ShowAsync<SpiderTermDialog>(L["Translate"], new DialogParameters<SpiderTermDialog>
         {
-            { d => d.TaskId, TaskId }, { d => d.Terms, Missing.Take(100).ToArray() }
+            { d => d.TaskId, TaskId }, { d => d.Terms, Missing.ToArray() }
         }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, BackdropClick = false, CloseOnEscapeKey = false });
         await dialog.Result;
         await LoadAsync();
-        await OnUpdated.InvokeAsync();
+        if (!Lifetime.IsCancellationRequested) await OnUpdated.InvokeAsync();
     }
 
     private static string Status(SpiderTerm term) => term.Status switch

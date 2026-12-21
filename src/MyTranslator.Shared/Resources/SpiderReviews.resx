@@ -30,4 +30,5 @@
   <data name="Decide" xml:space="preserve"><value>处理意见</value></data>
   <data name="Confirm" xml:space="preserve"><value>将把本条审核意见发送到 Spider，需要处理后才能完成整书交付。</value></data>
   <data name="Saved" xml:space="preserve"><value>已同步审核意见。</value></data>
+  <data name="More" xml:space="preserve"><value>加载更多</value></data>
 </root>

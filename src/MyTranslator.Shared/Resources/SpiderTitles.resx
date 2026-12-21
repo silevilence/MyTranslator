@@ -15,4 +15,5 @@
   <data name="Edit" xml:space="preserve"><value>对照编辑</value></data>
   <data name="Empty" xml:space="preserve"><value>没有可编辑的标题。</value></data>
   <data name="Saved" xml:space="preserve"><value>已回写并核对 Spider 译文。</value></data>
+  <data name="More" xml:space="preserve"><value>加载更多</value></data>
 </root>

@@ -15,7 +15,7 @@
         <SpiderTitles TaskId="Summary.TaskId" Disabled="Disabled" />
     </MudTabPanel>
     <MudTabPanel Text="@L["Completion"]" Icon="@Icons.Material.Filled.Checklist">
-        <SpiderDelivery TaskId="Summary.TaskId" Summary="Summary" Disabled="Disabled" OnOpen="index => _tab = index" />
+        <SpiderDelivery TaskId="Summary.TaskId" Summary="Summary" Disabled="Disabled" OnOpen="tab => _tab = (int)tab" />
     </MudTabPanel>
     <MudTabPanel Text="@L["Reviews"]" Icon="@Icons.Material.Filled.FactCheck">
         <SpiderReviews TaskId="Summary.TaskId" Revision="Summary.ExtractionRevision" Disabled="Disabled" />
@@ -26,6 +26,7 @@
 </MudTabs>
 
 @code {
+    public enum Tab { Body, Terms, Titles, Delivery, Reviews, Source }
     private int _tab;
     /// <summary>当前外部任务及其提取修订。</summary>
     [Parameter, EditorRequired] public required TaskSummary Summary { get; set; }

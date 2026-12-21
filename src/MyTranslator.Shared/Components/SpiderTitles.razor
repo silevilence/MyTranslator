@@ -50,6 +50,10 @@
                     </MudTd>
                 </RowTemplate>
             </MudTable>
+            @if (NextCursor is not null)
+            {
+                <MudButton OnClick="MoreAsync" Disabled="Busy">@L["More"]</MudButton>
+            }
         }
         else if (Error is null)
         {
@@ -62,7 +66,8 @@
     private SpiderTitle[] _rows = [];
 
     protected override Task OnInitializedAsync() => LoadAsync();
-    private Task LoadAsync() => RunAsync(async () => _rows = await SendAsync<SpiderTitle[]>("titles"));
+    private Task LoadAsync() => RunAsync(async () => _rows = await ReadPageAsync<SpiderTitle>("titles"));
+    private Task MoreAsync() => RunAsync(async () => _rows = await ReadPageAsync("titles", _rows));
 
     private async Task EditAsync(SpiderTitle item)
     {
@@ -70,9 +75,10 @@
         {
             { d => d.TaskId, TaskId }, { d => d.Item, item }
         }, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium, BackdropClick = false, CloseOnEscapeKey = false });
-        if (await dialog.Result is { Canceled: false, Data: SpiderTitle saved })
+        if (await dialog.Result is { Canceled: false, Data: SpiderTitle saved } && !Lifetime.IsCancellationRequested)
         {
             _rows = _rows.Select(row => row == item ? saved : row).ToArray();
+            if (NextCursor is not null) await LoadAsync();
             Snackbar.Add(L["Saved"], Severity.Success);
         }
     }

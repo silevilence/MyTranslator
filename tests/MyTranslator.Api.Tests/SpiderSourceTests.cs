@@ -20,7 +20,7 @@ public sealed partial class SpiderTests
         var preview = await client.GetFromJsonAsync<JsonElement>(path + "source");
         await Error(await client.PostAsJsonAsync(path + "source", SourceRequest(preview, "revise")), 422, "spider_invalid_data");
         Assert.Equal(saved.Select(p => p.GetRawText()), (await Segments(client, id)).Select(p => p.GetRawText()));
-        Assert.Empty((await client.GetFromJsonAsync<JsonElement[]>(path + "archive"))!);
+        Assert.Empty(await ListItems(client, path + "archive"));
         server.Chapters = original;
         server.DropReceipt = true;
         await Error(await client.PostAsJsonAsync(path + "segments", new { extractionRevision = 1, items = new[] { selected } }), 502, "spider_unavailable");
@@ -93,7 +93,7 @@ public sealed partial class SpiderTests
         Assert.Equal(2, preview.GetProperty("paragraphs").EnumerateArray().Count(p =>
             p.GetProperty("oldIndex").ValueKind == JsonValueKind.Number && p.GetProperty("newIndex").ValueKind == JsonValueKind.Number));
         Assert.Equal(7, (await Segments(client, id)).Length);
-        Assert.Empty((await client.GetFromJsonAsync<JsonElement[]>(path + "archive"))!);
+        Assert.Empty(await ListItems(client, path + "archive"));
         var input = SourceRequest(preview, "revise");
         server.Chapters[0].Paragraphs[0] = new(0, "雨");
         await Error(await client.PostAsJsonAsync(path + "source", input), 409, "spider_conflict");
@@ -106,9 +106,9 @@ public sealed partial class SpiderTests
         Assert.Equal("confirmed", rows[1].GetProperty("confirmationStatus").GetString());
         Assert.Null(rows[2].GetProperty("targetText").GetString());
         Assert.Null(rows[3].GetProperty("targetText").GetString());
-        var archive = await client.GetFromJsonAsync<JsonElement[]>(path + "archive");
+        var archive = await ListItems(client, path + "archive");
         Assert.Equal(["第一句", "第二句", "清晨", "入夜", "繁花"], archive!.Select(a => a.GetProperty("translatedText").GetString()));
-        var opinions = await client.GetFromJsonAsync<JsonElement[]>(path + "reviews");
+        var opinions = await ListItems(client, path + "reviews");
         Assert.Contains(opinions!, o => o.GetProperty("localId").ValueKind != JsonValueKind.Null && o.GetProperty("stale").GetBoolean());
         await Error(await client.PostAsJsonAsync(path + "segments", new { extractionRevision = 1, items = new[] { snow } }), 409, "extraction_revision_changed");
         Assert.Empty(server.Sent);

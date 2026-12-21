@@ -57,7 +57,7 @@ public sealed partial class SpiderTests
         };
         using var client = Client(factory, server);
         var id = await ImportBook(client);
-        var terms = await client.GetFromJsonAsync<JsonElement[]>($"/api/tasks/{id}/spider/terms");
+        var terms = await ListItems(client, $"/api/tasks/{id}/spider/terms");
         Assert.Equal(4, terms!.Length);
         Assert.Equal("a", Assert.Single(terms, t => t.GetProperty("imported").GetBoolean()).GetProperty("id").GetString());
         Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/terms")).GetProperty("items").EnumerateArray());

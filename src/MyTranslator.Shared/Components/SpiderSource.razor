@@ -21,7 +21,7 @@
     <div aria-live="polite">
         @if (Error is not null)
         {
-            <ErrorBanner Message="@Error" OnRetry="LoadAsync" />
+            <ErrorBanner Message="@Error" OnRetry="RetryAsync" />
         }
         @if (Busy && _preview is null)
         {
@@ -43,10 +43,14 @@
                     <MudTd><span class="preview">@context.SourceText</span></MudTd>
                     <MudTd>
                         <span class="preview">@context.TranslatedText</span>
-                        @if (context.Confirmed) { <MudText Typo="Typo.caption">@L["Confirmed"]</MudText> }
+                        @if (context.Confirmed) { @ConfirmedBadge }
                     </MudTd>
                 </RowTemplate>
             </MudTable>
+            @if (NextCursor is not null)
+            {
+                <MudButton OnClick="MoreAsync" Disabled="Busy">@L["More"]</MudButton>
+            }
         }
         else if (_preview?.Chapters.Length == 0)
         {
@@ -92,11 +96,13 @@
                         <MudTd>@context.Chapter</MudTd>
                         <MudTd>
                             @((context.OldIndex + 1)?.ToString() ?? L["None"].Value) → @((context.NewIndex + 1)?.ToString() ?? L["None"].Value)
-                            <MudText Typo="Typo.caption">@L[context.NewIndex is null ? "Drop" : context.OldIndex is null ? "Take" : "Keep"]</MudText>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Info">
+                                @L[context.NewIndex is null ? "Drop" : context.OldIndex is null ? "Take" : "Keep"]
+                            </MudChip>
                         </MudTd>
                         <MudTd><span class="preview">@context.SourceText</span></MudTd>
                         <MudTd><span class="preview">@context.TranslatedText</span>
-                            @if (context.Confirmed) { <MudText Typo="Typo.caption">@L["Confirmed"]</MudText> }
+                            @if (context.Confirmed) { @ConfirmedBadge }
                         </MudTd>
                     </RowTemplate>
                 </MudTable>
@@ -113,6 +119,8 @@
     [Parameter] public EventCallback<TaskSummary> OnApplied { get; set; }
 
     private SpiderSourcePreview? _preview;
+    private bool _readingArchive;
+    private RenderFragment ConfirmedBadge => @<MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">@L["Confirmed"]</MudChip>;
     private SpiderArchivedText[]? _archive;
     private readonly HashSet<string> _selected = [];
 
@@ -121,6 +129,7 @@
     private Task LoadAsync() => RunAsync(async () =>
     {
         _selected.Clear();
+        _readingArchive = false;
         _archive = null;
         _preview = null;
         _preview = await SendAsync<SpiderSourcePreview>("source");
@@ -128,9 +137,13 @@
 
     private Task ArchiveAsync() => RunAsync(async () =>
     {
+        _readingArchive = true;
         _preview = null;
-        _archive = await SendAsync<SpiderArchivedText[]>("archive");
+        _archive = await ReadPageAsync<SpiderArchivedText>("archive");
     });
+
+    private Task RetryAsync() => _readingArchive ? ArchiveAsync() : LoadAsync();
+    private Task MoreAsync() => RunAsync(async () => _archive = await ReadPageAsync("archive", _archive));
 
     private void Toggle(string id, bool value)
     {

@@ -43,9 +43,7 @@ internal sealed partial class SpiderService
         db.Glossaries.Add(glossary);
         task.GlossaryId = state.GlossaryId = glossary.Id;
         var imported = new HashSet<string>();
-        var candidates = terms.Where(t => t.Status == "confirmed" && !string.IsNullOrWhiteSpace(t.TargetTerm))
-            .GroupBy(t => TermText.SourceKey(t.SourceTerm.Trim().Normalize()));
-        foreach (var group in candidates)
+        foreach (var group in TranslatedTerms(terms))
         {
             if (group.Count() != 1) continue;
             var item = group.Single();
@@ -56,6 +54,10 @@ internal sealed partial class SpiderService
         }
         state.Terms = terms.Select(t => t with { Imported = imported.Contains(t.Id) }).ToArray();
     }
+
+    private static IEnumerable<IGrouping<string, SpiderTerm>> TranslatedTerms(IEnumerable<SpiderTerm> terms) =>
+        terms.Where(t => t.Status == "confirmed" && !string.IsNullOrWhiteSpace(t.TargetTerm))
+            .GroupBy(t => TermText.SourceKey(t.SourceTerm.Trim().Normalize()));
 
     private static Term? BookTerm(TranslationTask task, Guid glossaryId, SpiderTerm term)
     {
